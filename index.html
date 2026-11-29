@@ -108,11 +108,11 @@ function mergeIncomeIntoExisting(item){normalizeIncome(item);const dup=current()
 const LOCK_KEY='monBudgetLocks';
 const LOCK_DEFS=[{k:'app',label:'🔒 Verrouillage à l\'ouverture',desc:'Demander le code à chaque ouverture de l\'appli'},{k:'totals',label:'👁 Montants totaux en haut',desc:'Masquer Revenus / Dépenses / Épargne / Restant'},{k:'income',label:'💰 Lignes de revenus',desc:'Nom seul, montant après code PIN sur chaque ligne'},{k:'summary',label:'📊 Onglet Bilan',desc:'Demander le code pour ouvrir le Bilan'},{k:'saving',label:'🐷 Versements et cumul d\'épargne',desc:'Demander le code pour voir les versements et le cumul'},{k:'reset',label:'♻️ Réinitialisation des données',desc:'Demander le code avant d\'effacer toutes les données'}];
 function getLocks(){try{const v=JSON.parse(localStorage.getItem(LOCK_KEY)||'{}');return {...Object.fromEntries(LOCK_DEFS.map(d=>[d.k,true])),...v}}catch(e){return Object.fromEntries(LOCK_DEFS.map(d=>[d.k,true]))}}
-function lockOn(k){return getLocks()[k]!==false}
-function setLock(k,v){const l=getLocks();l[k]=v;try{localStorage.setItem(LOCK_KEY,JSON.stringify(l))}catch(e){} renderLockToggles(); applyLockSettings();}
-function renderLockToggles(){const box=$('lockToggles');if(!box)return;box.replaceChildren();const locks=getLocks();const hasPin=!!localStorage.getItem(PIN_KEY);LOCK_DEFS.forEach(d=>{const row=document.createElement('div');row.className='lock-row';const txt=document.createElement('div');const b=document.createElement('b');b.textContent=d.label;const sm=document.createElement('small');sm.textContent=d.desc+(hasPin?'':' — aucun code PIN défini');txt.append(b,sm);const btn=document.createElement('button');btn.type='button';const on=locks[d.k]!==false;btn.textContent=on?'✅ Activé':'⛔ Désactivé';btn.classList.toggle('off',!on);btn.onclick=()=>{setLock(d.k,!on);const m=$('lockTogglesMsg');if(m)m.textContent=d.label+' : '+(on?'désactivé. Accessible sans code.':'activé. Code PIN demandé.')};row.append(txt,btn);box.append(row)})}
+function lockOn(k){try{return getLocks()[k]!==false}catch(e){return true}}
+function setLock(k,v){const l=getLocks();l[k]=v;try{localStorage.setItem(LOCK_KEY,JSON.stringify(l))}catch(e){} try{renderLockToggles()}catch(e){} try{applyLockSettings()}catch(e){}}
+function renderLockToggles(){const box=$('lockToggles');if(!box)return;box.replaceChildren();const locks=getLocks();let hasPin=false;try{hasPin=!!localStorage.getItem(PIN_KEY)}catch(e){}LOCK_DEFS.forEach(d=>{const row=document.createElement('div');row.className='lock-row';const txt=document.createElement('div');const b=document.createElement('b');b.textContent=d.label;const sm=document.createElement('small');sm.textContent=d.desc+(hasPin?'':' — aucun code PIN défini');txt.append(b,sm);const btn=document.createElement('button');btn.type='button';const on=locks[d.k]!==false;btn.textContent=on?'✅ Activé':'⛔ Désactivé';btn.classList.toggle('off',!on);btn.onclick=()=>{setLock(d.k,!on);const m=$('lockTogglesMsg');if(m)m.textContent=d.label+' : '+(on?'désactivé. Accessible sans code.':'activé. Code PIN demandé.')};row.append(txt,btn);box.append(row)})}
 function applyLockSettings(){ try{if(!lockOn('totals'))applyMask(false);else applyMask(true);}catch(e){} try{if(!lockOn('saving'))showSaving(true);}catch(e){} }
-function refreshPinStatus(){const has=!!localStorage.getItem(PIN_KEY);const el=$('pinStatus');if(el)el.textContent=has?'Un code PIN est actif. Il sera demandé pour les verrouillages activés.':'Aucun code PIN : crée-en un pour verrouiller.';const o=$('oldPin');if(o)o.style.display=has?'':'none';const r=$('removePinBtn');if(r)r.style.display=has?'':'none';}
+function refreshPinStatus(){try{const has=!!localStorage.getItem(PIN_KEY);const el=$('pinStatus');if(el)el.textContent=has?'Un code PIN est actif. Il sera demandé pour les verrouillages activés.':'Aucun code PIN : crée-en un pour verrouiller.';const o=$('oldPin');if(o)o.style.display=has?'':'none';const r=$('removePinBtn');if(r)r.style.display=has?'':'none';}catch(e){}}
 function renderRows(type){
  const target=$(type+'Rows');target.replaceChildren();
  current()[type].forEach((item,i)=>{
@@ -132,7 +132,7 @@ function renderRows(type){
     const toggle=open=>{content.classList.toggle('hidden',!open);title.setAttribute('aria-expanded',open)};
     title.textContent=item.category||'— Choisir une catégorie… —';
     title.onclick=()=>{ if(unlockedIncome.has(item)){ toggle(content.classList.contains('hidden')); return; } if(!lockOn('income')){unlockedIncome.add(item);toggle(true);return} requirePin(()=>{unlockedIncome.add(item); toggle(true);}); };
-    sel.addEventListener('change',()=>{if(item.category&&mergeIncomeIntoExisting(item))return;title.textContent=sel.value||'— Choisir une catégorie… —';});
+    sel.addEventListener('change',()=>{try{if(item.category&&mergeIncomeIntoExisting(item))return}catch(e){}title.textContent=sel.value||'— Choisir une catégorie… —';});
     const head=document.createElement('div');head.className='source-head';
     ['Source','Montant (Ar)',''].forEach(t=>{const d=document.createElement('div');d.textContent=t;head.append(d)});
     content.append(sel,head);
@@ -178,7 +178,7 @@ function renderRows(type){
   const toggle=open=>{open?openLines.add(item):openLines.delete(item);content.classList.toggle('hidden',!open);title.setAttribute('aria-expanded',open)};
   const label=()=>{title.textContent=(box.classList.contains('over')?'⚠️ ':'')+item.category};
   title.onclick=()=>toggle(!openLines.has(item));
-  sel.addEventListener('change',()=>{const dup=current().expense.find(x=>x!==item&&x.category===item.category);if(dup){const idx=current().expense.indexOf(item);if(idx>-1)current().expense.splice(idx,1);persist();openLines.add(dup);render();const cat=dup.category;document.querySelectorAll('.exp').forEach(bx=>{const t=bx.querySelector('.title');if(t&&t.textContent.replace('⚠️ ','')===cat){bx.scrollIntoView({behavior:'smooth',block:'center'});const motif=bx.querySelector('.daily input.reason');if(motif)motif.focus();}});return}label();});[budget,amount].forEach(x=>x.addEventListener('input',label));
+  sel.addEventListener('change',()=>{try{const dup=current().expense.find(x=>x!==item&&x.category===item.category);if(dup){const idx=current().expense.indexOf(item);if(idx>-1)current().expense.splice(idx,1);persist();openLines.add(dup);render();const cat=dup.category;document.querySelectorAll('.exp').forEach(bx=>{const t=bx.querySelector('.title');if(t&&t.textContent.replace('⚠️ ','')===cat){bx.scrollIntoView({behavior:'smooth',block:'center'});const motif=bx.querySelector('.daily input.reason');if(motif)motif.focus();}});return}}catch(e){}label();});[budget,amount].forEach(x=>x.addEventListener('input',label));
   content.append(sel,row,daily,state);box.append(title,content);toggle(openLines.has(item));
   if(item.history&&item.history.length){const det=document.createElement('details');det.className='history';det.open=!!item.open;det.ontoggle=()=>{item.open=det.open};
    const sum=document.createElement('summary');sum.textContent='Historique des ajouts ('+item.history.length+')';det.append(sum);
@@ -222,7 +222,7 @@ function renderAlert(){const list=current().expense;$('sumBudget').textContent=m
 function renderCategories(){let sums={};current().expense.forEach(x=>{if(Number(x.amount)>0)sums[x.category]=(sums[x.category]||0)+Number(x.amount)});$('categories').innerHTML=Object.keys(sums).length?Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${escapeHtml(k)}</span><b>${money(v)}</b></div>`).join(''):'Aucune dépense saisie.'}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderSummary(){updateTotals()}
-function render(){mergeAllDuplicateIncomes();renderRows('income');renderRows('expense');renderSavings();updateTotals();persist();}
+function render(){try{mergeAllDuplicateIncomes()}catch(e){}renderRows('income');renderRows('expense');renderSavings();updateTotals();persist();}
 month.onchange=render;$('addIncome').onclick=()=>add('income');$('addExpense').onclick=()=>add('expense');
 function showSaving(v){$('savingPrivate').classList.toggle('hidden',!v);$('savingToggle').textContent=v?'🙈 Cacher les versements et le cumul':'🔒 Voir les versements et le cumul'}
 $('savingToggle').onclick=()=>{if($('savingPrivate').classList.contains('hidden')){ if(!lockOn('saving')){showSaving(true);return} requirePin(()=>showSaving(true));}else showSaving(false)};
@@ -258,7 +258,7 @@ try{if(creating){if(!/^\d{4,8}$/.test(pin))err.textContent='Le code doit conteni
 else{const saved=JSON.parse(localStorage.getItem(PIN_KEY));if(await hashPin(pin,saved.salt)===saved.hash)done();else{err.textContent='Code incorrect.';$('pin').value='';$('pin').focus()}}}
 catch(x){err.textContent='Vérification impossible sur ce navigateur.'}finally{$('pinOk').disabled=false}};
 $('pinCancel').onclick=()=>{pending=null;unlock()};
-function initSettingsMenus(){renderLockToggles();refreshPinStatus();applyLockSettings();
+function initSettingsMenus(){try{renderLockToggles()}catch(e){}try{refreshPinStatus()}catch(e){}try{applyLockSettings()}catch(e){}
 const _cpf=$('changePinForm'); if(_cpf){_cpf.onsubmit=async e=>{e.preventDefault();const msg=$('changePinMsg');msg.textContent='';if(!window.crypto||!crypto.subtle){msg.textContent='Code indisponible : ouvre l’application en HTTPS.';return}const oldV=$('oldPin').value,newV=$('newPin').value,newV2=$('newPin2').value;if(!/^\d{4,8}$/.test(newV)){msg.textContent='Le nouveau code doit contenir 4 à 8 chiffres.';return}if(newV!==newV2){msg.textContent='Les deux nouveaux codes sont différents.';return}try{const savedRaw=localStorage.getItem(PIN_KEY);if(savedRaw){const saved=JSON.parse(savedRaw);if(await hashPin(oldV,saved.salt)!==saved.hash){msg.textContent='Ancien code incorrect.';$('oldPin').value='';$('oldPin').focus();return}}const salt=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(PIN_KEY,JSON.stringify({salt,hash:await hashPin(newV,salt)}));_cpf.reset();msg.textContent='✅ Code PIN changé.';refreshPinStatus();renderLockToggles();}catch(x){msg.textContent='Changement impossible sur ce navigateur.'}};
  const _rp=$('removePinBtn'); if(_rp)_rp.onclick=()=>{if(!confirm('Supprimer le code PIN ? Les verrouillages ne demanderont plus de code.'))return;localStorage.removeItem(PIN_KEY);_cpf.reset();$('changePinMsg').textContent='Code PIN supprimé.';refreshPinStatus();renderLockToggles();};}
 }
@@ -275,6 +275,6 @@ window.addEventListener('appinstalled',()=>{deferredPrompt=null;var b=$('install
 var _ib=$('installBtn');if(_ib)_ib.onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted')_ib.style.display='none';return}alert('Pour installer :\n• Android / Chrome : menu ⋮ → Installer l’application / Ajouter à l’écran d’accueil.\n• iPhone : Partager → Ajouter à l’écran d’accueil.\n• PC : icône Installer dans la barre d’adresse, ou menu ⋮ → Installer.');};
 if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){var b2=$('installBtn');if(b2)b2.style.display='none'}
 render();
-initSettingsMenus();
+try{initSettingsMenus()}catch(e){}
 </script>
 </body></html>
