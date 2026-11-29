@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b55">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mon Budget">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><title>Mon Budget Mensuel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+(()=>{let t=null;try{t=localStorage.getItem('monBudgetTheme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.dataset.theme=t;
+try{document.documentElement.classList.remove('locked')}catch(e){}})();
+</script>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color-scheme:light;--text:#18352d;--bg:#f3f7f5;--surface:#fff;--green:#176b55;--line:#dce7e1;--muted:#64756e;--btn-text:#24463b;--del-bg:#f5e9e7;--del-text:#9c3b30;--track:#edf2ef;--bar:#42a27e;--notice:#eaf4ef;--negative:#b13f35;--positive:#176b55;--over-bg:#fbe9e7;color:var(--text);background:var(--bg)}
+:root[data-theme="dark"]{color-scheme:dark;--text:#e3efe9;--bg:#0f1714;--surface:#17231f;--green:#1f7a61;--line:#2c3f37;--muted:#95aaa1;--btn-text:#d5e7df;--del-bg:#3a2321;--del-text:#f0a298;--track:#24342e;--bar:#52c298;--notice:#1d3229;--negative:#f28b7f;--positive:#6fd6ae;--over-bg:#3a2321}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1000px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:1.65rem;margin:0}h2{font-size:1.15rem;margin:0 0 12px}
+select,input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);min-width:0}
+button,.btn{font:inherit;border:0;border-radius:9px;padding:10px 14px;background:var(--green);color:white;cursor:pointer;font-weight:650}
+button.secondary,.btn.secondary{background:var(--surface);color:var(--btn-text);border:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card,section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:17px}
+.label{color:var(--muted);font-size:.9rem}.value{font-size:clamp(1.25rem,3vw,1.8rem);font-weight:750;margin-top:6px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button{background:var(--surface);color:var(--btn-text);border:1px solid var(--line)}.tabs button.active{background:var(--green);color:white}
+section{margin:12px 0}.hidden{display:none!important}
+.row{display:grid;grid-template-columns:1.3fr 1fr 38px;gap:8px;margin:8px 0}
+.row button{background:var(--del-bg);color:var(--del-text);padding:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.progress{height:10px;background:var(--track);border-radius:10px;overflow:hidden;margin-top:12px}.progress div{height:100%;background:var(--bar);width:0}
+table{width:100%;border-collapse:collapse}td{padding:9px 4px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:650}
+small,.muted{color:var(--muted)}.notice{background:var(--notice);border-radius:10px;padding:12px;font-size:.9rem;margin:12px 0}
+.header-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lock{min-height:100vh;display:grid;place-items:center;padding:16px}.lock form{width:100%;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:12px;text-align:center}.lock h2{margin:0}.error{color:var(--negative);min-height:1.2em;margin:0;font-size:.9rem}.link{background:none!important;border:0;color:var(--muted)!important;text-decoration:underline;font-weight:400}
+html.locked main{display:none}
+.income-box{border:1px solid var(--line);border-radius:11px;padding:10px;margin:10px 0}.income-box .title{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:none;color:var(--text);padding:6px 2px;overflow-wrap:anywhere}.income-box .title::after{content:'▸';font-size:1.1rem}.income-box .title[aria-expanded="true"]::after{content:'▾'}
+.exp{border:1px solid var(--line);border-radius:11px;padding:10px;margin:10px 0}.exp.over{border-color:var(--negative);background:var(--over-bg)}
+.exp .row{grid-template-columns:1fr 1fr 38px;align-items:end;margin:0}.exp select{width:100%;margin-bottom:8px}.exp label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);min-width:0}.exp label input{width:100%;font-size:1rem}.exp .row button{height:44px}
+.state{font-size:.9rem;font-weight:700;margin-top:8px;color:var(--positive)}.state:empty{display:none}.over .state{color:var(--negative)}
+.daily{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}.daily input{width:100%}.daily .reason{grid-column:1/-1}.entry span{overflow-wrap:anywhere;min-width:0}.daily button{white-space:nowrap}
+.history summary{cursor:pointer;font-size:.9rem;color:var(--muted);margin-top:8px}.entry{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.entry button{background:var(--del-bg);color:var(--del-text);padding:4px 10px}
+.amount-tools{display:flex;justify-content:flex-end;margin-bottom:8px}.cards.masked .value{font-size:0;color:var(--text)!important}.cards.masked .value::after{content:'•••••• Ar';font-size:1.4rem}.cards.masked .progress,.cards.masked small{visibility:hidden}
+.exp .title{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:none;color:var(--text);padding:6px 2px;overflow-wrap:anywhere}.exp.over .title{color:var(--negative)}.title::after{content:'▸';font-size:1.1rem}.title[aria-expanded="true"]::after{content:'▾'}.content{margin-top:8px}
+#reset{background:var(--del-bg);color:var(--del-text);border:1px solid var(--del-text);margin-top:0}hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.tabs{flex-wrap:nowrap!important;gap:5px!important}.tabs button{flex:1 1 auto;min-width:0;white-space:nowrap;padding:10px 4px}@media(max-width:420px){.tabs button{font-size:.8rem}}@media(max-width:350px){.tabs button{font-size:.7rem;padding:10px 2px}}
+#overAlert{background:var(--over-bg);border:1px solid var(--negative);color:var(--negative);border-radius:10px;padding:12px;margin-bottom:16px;font-weight:650}
+@media(max-width:650px){.cards{grid-template-columns:1fr 1fr}.wrap{padding:13px}.row{grid-template-columns:1fr 1fr 35px}.exp .row{grid-template-columns:1fr 1fr 35px}}
+.cards.two{grid-template-columns:1fr 1fr}.cards.two .card:last-child{grid-column:auto!important}@media(max-width:420px){.cards.two{grid-template-columns:1fr}}@media(max-width:480px){.tabs button span{display:none}}#savingHistory td,#savingHistory th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}#savingHistory td:first-child,#savingHistory th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<div id="lockScreen" class="lock hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle"><form id="lockForm" novalidate>
+<h2 id="lockTitle"></h2><small id="lockHelp"></small>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code PIN" aria-label="Code PIN">
+<input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Confirmer le code" aria-label="Confirmer le code PIN">
+<p id="pinError" class="error" role="alert"></p>
+<button id="pinOk" type="submit"></button>
+<button id="pinCancel" type="button" class="secondary">Annuler</button>
+<button id="pinForgot" type="button" class="link">Code oublié ?</button>
+</form></div>
+<main class="wrap">
+<header><div><h1>Mon budget mensuel</h1><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><input id="month" type="month" aria-label="Mois du budget"></div></header>
+<div class="amount-tools"><button id="toggleAmounts" class="secondary" type="button"></button></div>
+<div class="cards">
+<div class="card"><div class="label">Revenus</div><div class="value" id="incomeTotal">0 Ar</div></div>
+<div class="card"><div class="label">Dépenses</div><div class="value" id="expenseTotal">0 Ar</div></div>
+<div class="card"><div class="label">Épargne cumulée</div><div class="value" id="savingTotalTop">0 Ar</div></div>
+<div class="card"><div class="label">Budget restant</div><div class="value" id="balance">0 Ar</div><div class="progress"><div id="progress"></div></div><small id="progressText">Aucune dépense</small></div>
+</div>
+<div id="overAlert" class="hidden" role="alert"></div>
+<div class="tabs"><button class="active" data-tab="income">＋ Revenus</button><button data-tab="expense">− Dépenses</button><button data-tab="saving">Épargne</button><button data-tab="summary">Bilan</button><button data-tab="settings" aria-label="Paramètres">⚙️<span> Paramètres</span></button></div>
+<section id="income"><h2>Mes revenus</h2><div id="incomeRows"></div><button id="addIncome" class="secondary">＋ Ajouter un revenu</button></section>
+<section id="expense" class="hidden"><h2>Mes dépenses</h2><div id="expenseRows"></div><button id="addExpense" class="secondary">＋ Ajouter une dépense</button></section>
+<section id="saving" class="hidden"><h2>Mon épargne</h2><div id="legacy" class="notice hidden"><span id="legacyText"></span><div class="actions"><button id="legacyMove" type="button">Transférer vers l’onglet Épargne</button></div></div><form id="savingForm" class="daily" novalidate><input id="savingReason" class="reason" type="text" maxlength="80" placeholder="Motif (facultatif)" aria-label="Motif de l’épargne"><input id="savingAmount" type="number" min="1" step="1" placeholder="Montant (Ar)" aria-label="Montant à épargner en ariary"><button>＋ Épargner</button></form><p id="savingDone" class="muted" role="status"></p><button id="savingToggle" class="secondary" type="button"></button><div id="savingPrivate" class="hidden" style="margin-top:16px"><div class="cards two"><div class="card"><div class="label">Épargne du mois</div><div class="value" id="savingMonth">0 Ar</div></div><div class="card"><div class="label">Épargne cumulée</div><div class="value" id="savingTotal">0 Ar</div></div></div><h2 style="margin-top:20px">Versements du mois</h2><div id="savingRows" class="muted"></div><h2 style="margin-top:20px">Cumul mois par mois</h2><div id="savingHistory" class="muted"></div></div></section>
+<section id="summary" class="hidden"><h2>Bilan du mois</h2><table><tbody><tr><td>Total des revenus</td><td id="sumIncome">0 Ar</td></tr><tr><td>Total des prévisions</td><td id="sumBudget">0 Ar</td></tr><tr><td>Total des dépenses</td><td id="sumExpense">0 Ar</td></tr><tr><td>Épargne du mois</td><td id="sumSaving">0 Ar</td></tr><tr><td>Épargne cumulée</td><td id="sumSavingTotal">0 Ar</td></tr><tr><td>Solde restant</td><td id="sumBalance">0 Ar</td></tr></tbody></table><h2 style="margin-top:20px">Dépenses par catégorie</h2><div id="categories" class="muted">Aucune dépense saisie.</div></section>
+<section id="settings" class="hidden"><h2>Sauvegarde et exportation</h2><p class="muted">Les modifications sont enregistrées automatiquement dans ce navigateur, sur cet appareil.</p><div class="actions"><button id="backup">Télécharger une sauvegarde</button><label class="btn secondary" for="restore">Importer une sauvegarde</label><input id="restore" type="file" accept=".json,application/json" class="hidden"><button id="csv" class="secondary">Exporter le mois en CSV</button></div><div class="notice" id="status" role="status">Sauvegarde locale activée.</div><hr><h2>🔒 Verrouillages</h2><p class="muted">La liste est cachée. Clique pour la déverrouiller avec ton code PIN.</p><button id="locksBtn" class="secondary" type="button">🔒 Voir les verrouillages</button><div id="locksPanel" class="hidden" style="margin-top:12px"><p class="muted">Active ou désactive chaque verrouillage. Désactivé = accessible sans code PIN.</p><div id="lockToggles"></div><p id="lockTogglesMsg" class="muted" role="status" style="min-height:1.2em"></p><button id="locksHideBtn" class="secondary" type="button" style="margin-top:14px">🔒 Cacher les verrouillages</button></div>
+<hr><h2>🔑 Changement de code</h2><p class="muted">Le contenu est caché. Clique pour le déverrouiller avec ton code PIN.</p><button id="changePinBtnShow" class="secondary" type="button">🔑 Voir le changement de code</button><div id="changePinPanel" class="hidden" style="margin-top:12px"><p class="muted" id="pinStatus"></p><form id="changePinForm" novalidate style="display:grid;gap:10px;max-width:340px;margin-top:10px"><input id="oldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ancien code PIN" aria-label="Ancien code PIN"><input id="newPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nouveau code (4 à 8 chiffres)" aria-label="Nouveau code PIN"><input id="newPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Confirmer le nouveau code" aria-label="Confirmer le nouveau code PIN"><p id="changePinMsg" class="muted" role="status" style="margin:0;min-height:1.2em"></p><div class="actions" style="margin-top:0"><button id="changePinBtn" type="submit">Changer le code</button><button id="removePinBtn" type="button" class="secondary">Supprimer le code</button></div></form><button id="changePinHideBtn" class="secondary" type="button" style="margin-top:14px">🔒 Cacher le changement de code</button></div>
+<hr><h2>Réinitialisation</h2><p class="muted">Demande le code PIN seulement si tu as activé son verrouillage dans la liste ci-dessus.</p><p class="muted">Efface les données de tous les mois sur cet appareil.</p><button id="reset" type="button">♻️ Réinitialiser les données</button></section>
+<footer><small>Conseil : télécharge régulièrement une sauvegarde JSON pour ne pas perdre tes données si tu changes de navigateur ou d'appareil.</small></footer>
+</main>
+<script>
+const openLines=new WeakSet();
+const unlockedIncome=new WeakSet();
+const incomeCats=['Salaire','Revenus complémentaires','Primes','Activité indépendante','Autres revenus'];
+const expenseCats=['Logement','Alimentation','Transport','Santé','Factures et communications','Éducation','Dettes et crédits','Loisirs','Vêtements et soins personnels','Imprévus','Autres dépenses'];
+const KEY='monBudgetMensuel_v1';let store={};
+try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store={}}
+const $=id=>document.getElementById(id), month=$('month');
+const now=new Date();month.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+const current=()=>store[month.value]||(store[month.value]={income:[],expense:[]});
+const money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(n)+' Ar';
+function persist(){localStorage.setItem(KEY,JSON.stringify(store));$('status').textContent='Enregistré automatiquement · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function add(type){const item={category:(type==='income'?incomeCats:expenseCats)[0],amount:''};current()[type].push(item);if(type==='expense')openLines.add(item);render();}
+function renderRows(type){
+ const target=$(type+'Rows');target.replaceChildren();
+ current()[type].forEach((item,i)=>{
+  const row=document.createElement('div');row.className='row';
+  const sel=document.createElement('select');sel.setAttribute('aria-label','Catégorie');
+  const cats=type==='income'?incomeCats:expenseCats;
+  [...new Set([...cats,item.category])].forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c||'— Choisir une catégorie… —';sel.append(o)});sel.value=item.category;
+  sel.onchange=()=>{item.category=sel.value;persist();renderSummary()};
+  const amount=document.createElement('input');amount.type='number';amount.min='0';amount.step='1';amount.placeholder='Montant en Ar';amount.value=item.amount;amount.setAttribute('aria-label','Montant en ariary');
+  amount.oninput=()=>{item.amount=amount.value===''?'':Math.max(0,Number(amount.value)||0);persist();updateTotals()};
+  const del=document.createElement('button');del.textContent='×';del.title='Supprimer';del.onclick=()=>{current()[type].splice(i,1);persist();render()};
+  if(type==='income'){
+    normalizeIncome(item);
+    const box=document.createElement('div');box.className='income-box';
+    const title=document.createElement('button');title.type='button';title.className='title';
+    const content=document.createElement('div');content.className='content';
+    const toggle=open=>{content.classList.toggle('hidden',!open);title.setAttribute('aria-expanded',open)};
+    title.textContent=item.category||'— Choisir une catégorie… —';
+    title.onclick=()=>{ if(unlockedIncome.has(item)){ toggle(content.classList.contains('hidden')); return; } if(!lockOn('income')){unlockedIncome.add(item);toggle(true);return} requirePin(()=>{unlockedIncome.add(item); toggle(true);}); };
+    sel.addEventListener('change',()=>{if(item.category&&mergeIncomeIntoExisting(item))return;title.textContent=sel.value||'— Choisir une catégorie… —';});
+    const head=document.createElement('div');head.className='source-head';
+    ['Source','Montant (Ar)',''].forEach(t=>{const d=document.createElement('div');d.textContent=t;head.append(d)});
+    content.append(sel,head);
+    item.sources.forEach((src,si)=>{
+      const srow=document.createElement('div');srow.className='source-row';
+      const srcIn=document.createElement('input');srcIn.type='text';srcIn.maxLength=80;srcIn.placeholder='Source (ex. : Entreprise A)';srcIn.value=src.source||'';srcIn.setAttribute('aria-label','Source du revenu');
+      srcIn.oninput=()=>{src.source=srcIn.value;persist();};
+      const amt=document.createElement('input');amt.type='number';amt.min='0';amt.step='1';amt.placeholder='Montant en Ar';amt.value=src.amount;amt.setAttribute('aria-label','Montant de cette source en ariary');
+      amt.oninput=()=>{src.amount=amt.value===''?'':Math.max(0,Number(amt.value)||0);syncIncomeAmount(item);persist();updateTotals();totalLine.textContent='Total '+item.category+' : '+money(Number(item.amount)||0);};
+      amt.addEventListener('change',()=>{mergeSameSourceRows(item);if(item.category&&mergeIncomeIntoExisting(item))return;persist();render();});
+      amt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();amt.blur();}});
+      const sdel=document.createElement('button');sdel.type='button';sdel.textContent='×';sdel.title='Supprimer cette source';sdel.setAttribute('aria-label','Supprimer cette source');
+      sdel.onclick=()=>{if(item.sources.length>1){item.sources.splice(si,1)}else{item.sources=[{source:'',amount:''}]}syncIncomeAmount(item);persist();render();};
+      srow.append(srcIn,amt,sdel);content.append(srow);
+    });
+    const totalLine=document.createElement('div');totalLine.className='income-total';totalLine.textContent='Total '+(item.category||'revenu')+' : '+money(Number(item.amount)||0);content.append(totalLine);
+    const addSrc=document.createElement('button');addSrc.type='button';addSrc.className='secondary';addSrc.textContent='＋ Ajouter une source';addSrc.style.marginTop='8px';
+    addSrc.onclick=()=>{item.sources.push({source:'',amount:''});persist();render();};
+    const delAll=document.createElement('button');delAll.type='button';delAll.textContent='× Supprimer ce revenu';delAll.style.marginTop='8px';delAll.style.background='var(--del-bg)';delAll.style.color='var(--del-text)';
+    delAll.onclick=()=>{current()[type].splice(i,1);persist();render();};
+    const hideBtn=document.createElement('button');hideBtn.type='button';hideBtn.className='secondary';hideBtn.textContent='🔒 Cacher le montant';hideBtn.style.marginTop='8px';
+    hideBtn.onclick=()=>{unlockedIncome.delete(item); toggle(false);};
+    content.append(addSrc,delAll,hideBtn);box.append(title,content);toggle(false);target.append(box);return}
+  const box=document.createElement('div');box.className='exp';
+  const state=document.createElement('div');state.className='state';
+  const budget=amount.cloneNode();budget.placeholder='0';budget.value=item.budget??'';budget.setAttribute('aria-label','Prévision en ariary');amount.placeholder='0';
+  const field=(text,input)=>{const l=document.createElement('label');l.append(text,input);return l};
+  const refresh=()=>{const p=Number(item.budget)||0,d=Number(item.amount)||0,over=p>0&&d>p;box.classList.toggle('over',over);state.textContent=!p?'':over?'⚠️ Dépassement de '+money(d-p):d<p?'✅ Reste : '+money(p-d):'✔️ Prévision atteinte, reste : '+money(0)};
+  budget.oninput=()=>{item.budget=budget.value===''?'':Math.max(0,Number(budget.value)||0);persist();refresh();updateTotals()};
+  amount.oninput=()=>{item.amount=amount.value===''?'':Math.max(0,Number(amount.value)||0);persist();refresh();updateTotals()};
+  row.append(field('Prévision (Ar)',budget),field('Total dépensé (Ar)',amount),del);const daily=document.createElement('form');daily.className='daily';daily.noValidate=true;
+  const add1=amount.cloneNode();add1.value='';add1.placeholder='Montant du jour';add1.min='1';add1.setAttribute('aria-label','Montant à ajouter aujourd’hui');
+  const ok=document.createElement('button');ok.textContent='＋ Ajouter';const why=document.createElement('input');why.type='text';why.className='reason';why.maxLength=80;why.placeholder='Motif (ex. : riz, poisson)';why.setAttribute('aria-label','Motif de la dépense');daily.append(why,add1,ok);
+  daily.onsubmit=e=>{e.preventDefault();const v=Math.round(Number(add1.value));const motif=why.value.trim();if(!motif){alert('Saisis le motif de la dépense.');why.focus();return}if(!(v>0)){alert('Saisis un montant supérieur à 0.');add1.focus();return}
+   const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+   if(!today.startsWith(month.value)&&!confirm('Le mois affiché n’est pas le mois en cours. Ajouter quand même à ce mois ?'))return;
+   (item.history||(item.history=[])).push({date:today,value:v,reason:motif});item.amount=(Number(item.amount)||0)+v;render()};
+  const title=document.createElement('button');title.type='button';title.className='title';
+  const content=document.createElement('div');content.className='content';
+  const toggle=open=>{open?openLines.add(item):openLines.delete(item);content.classList.toggle('hidden',!open);title.setAttribute('aria-expanded',open)};
+  const label=()=>{title.textContent=(box.classList.contains('over')?'⚠️ ':'')+(item.category||'— Choisir une catégorie… —')};
+  title.onclick=()=>toggle(!openLines.has(item));
+  sel.addEventListener('change',()=>{const dup=current().expense.find(x=>x!==item&&x.category===item.category);if(dup){const idx=current().expense.indexOf(item);if(idx>-1)current().expense.splice(idx,1);persist();openLines.add(dup);render();const cat=dup.category;document.querySelectorAll('.exp').forEach(bx=>{const t=bx.querySelector('.title');if(t&&t.textContent.replace('⚠️ ','')===cat){bx.scrollIntoView({behavior:'smooth',block:'center'});const motif=bx.querySelector('.daily input.reason');if(motif)motif.focus();}});return}label();});[budget,amount].forEach(x=>x.addEventListener('input',label));
+  content.append(sel,row,daily,state);box.append(title,content);toggle(openLines.has(item));
+  if(item.history&&item.history.length){const det=document.createElement('details');det.className='history';det.open=!!item.open;det.ontoggle=()=>{item.open=det.open};
+   const sum=document.createElement('summary');sum.textContent='Historique des ajouts ('+item.history.length+')';det.append(sum);
+   item.history.map((h,j)=>[h,j]).reverse().forEach(([h,j])=>{const line=document.createElement('div');line.className='entry';const t=document.createElement('span');t.textContent=String(h.date).split('-').reverse().join('/')+' — '+(h.reason||'Sans motif')+' : '+money(h.value);
+    const x=document.createElement('button');x.type='button';x.textContent='×';x.title='Annuler cet ajout';x.setAttribute('aria-label','Annuler cet ajout');
+    x.onclick=()=>removeEntry(item,h);
+    line.append(t,x);det.append(line)});content.append(det)}
+  target.append(box);refresh();label();
+ });
+}
+const sumOf=list=>(list||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
+const savingMonths=()=>Object.keys(store).filter(m=>m<=month.value&&(store[m].saving||[]).length).sort();
+const legacyCount=()=>Object.values(store).reduce((n,d)=>n+(d.expense||[]).filter(x=>x.category==='Épargne').length,0);
+function renderSavings(){
+ const list=current().saving||[];
+ const rows=[...list].reverse().map(x=>{const line=document.createElement('div');line.className='entry';const t=document.createElement('span');t.textContent=String(x.date||'').split('-').reverse().join('/')+(x.reason?' — '+x.reason:'')+' : '+money(x.amount);
+  const del=document.createElement('button');del.type='button';del.textContent='×';del.title='Supprimer';del.setAttribute('aria-label','Supprimer ce versement');
+  del.onclick=()=>{if(!confirm('Supprimer l’épargne de '+money(x.amount)+' ?'))return;list.splice(list.indexOf(x),1);render()};
+  line.append(t,del);return line});
+ $('savingRows').replaceChildren(...(rows.length?rows:['Aucun versement ce mois-ci.']));
+ const months=savingMonths();
+ if(!months.length)$('savingHistory').replaceChildren('Aucune épargne enregistrée.');
+ else{const table=document.createElement('table');const tr=(tag,values)=>{const r=table.insertRow();values.forEach(v=>{const c=document.createElement(tag);c.textContent=v;r.append(c)})};
+  tr('th',['Mois','Épargné','Cumul']);let total=0;months.forEach(m=>{const v=sumOf(store[m].saving);total+=v;tr('td',[m.split('-').reverse().join('/'),money(v),money(total)])});$('savingHistory').replaceChildren(table)}
+ const old=legacyCount();$('legacy').classList.toggle('hidden',!old);$('legacyText').textContent=old+' ligne(s) « Épargne » restent dans tes dépenses (tous mois confondus).'}
+$('savingForm').onsubmit=e=>{e.preventDefault();const v=Math.round(Number($('savingAmount').value)),reason=$('savingReason').value.trim();
+ if(!month.value){alert('Choisis un mois.');return}if(!(v>0)){alert('Saisis un montant supérieur à 0.');$('savingAmount').focus();return}
+ const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ if(!today.startsWith(month.value)&&!confirm('Le mois affiché n’est pas le mois en cours. Ajouter quand même à ce mois ?'))return;
+ (current().saving||(current().saving=[])).push({date:today,amount:v,reason});$('savingForm').reset();render();$('savingDone').textContent='✅ Versement enregistré.'};
+$('legacyMove').onclick=()=>{if(!confirm('Transférer les anciennes dépenses « Épargne » vers l’onglet Épargne ? Ces lignes et leurs prévisions seront retirées des dépenses.'))return;
+ Object.entries(store).forEach(([m,d])=>{(d.expense||[]).filter(x=>x.category==='Épargne').forEach(x=>{const v=Number(x.amount)||0,h=x.history||[];
+   if(v>0)(d.saving||(d.saving=[])).push({date:h.length?h[h.length-1].date:m+'-01',amount:v,reason:h.map(e=>e.reason).filter(Boolean).join(', ').slice(0,80)||'Transféré des dépenses'})});
+  if(d.expense)d.expense=d.expense.filter(x=>x.category!=='Épargne')});render()};
+function totals(){let d=current();return {inc:d.income.reduce((s,x)=>s+(Number(x.amount)||0),0),exp:d.expense.reduce((s,x)=>s+(Number(x.amount)||0),0)}}
+function updateTotals(){const {inc,exp}=totals(),saved=sumOf(current().saving),total=savingMonths().reduce((s,m)=>s+sumOf(store[m].saving),0),bal=inc-exp-saved;$('savingMonth').textContent=$('sumSaving').textContent=money(saved);$('savingTotal').textContent=$('sumSavingTotal').textContent=$('savingTotalTop').textContent=money(total);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(exp);$('balance').textContent=money(bal);$('balance').style.color=bal<0?'var(--negative)':'var(--text)';$('progress').style.width=(inc?Math.min(100,exp/inc*100):0)+'%';$('progressText').textContent=inc?(exp/inc*100).toFixed(1)+' % des revenus dépensés':'Aucun revenu renseigné';$('sumIncome').textContent=money(inc);$('sumExpense').textContent=money(exp);$('sumBalance').textContent=money(bal);renderCategories();renderAlert();}
+function removeEntry(item,h){if(!confirm('Supprimer la dépense « '+(h.reason||'Sans motif')+' » de '+money(h.value)+' ?'))return;item.history.splice(item.history.indexOf(h),1);item.amount=Math.max(0,(Number(item.amount)||0)-h.value);render()}
+function renderAlert(){const list=current().expense;$('sumBudget').textContent=money(list.reduce((s,x)=>s+(Number(x.budget)||0),0));
+ const over=list.filter(x=>Number(x.budget)>0&&Number(x.amount)>Number(x.budget)),box=$('overAlert');box.classList.toggle('hidden',!over.length);
+ box.textContent=over.length?'⚠️ Prévision dépassée : '+over.map(x=>x.category+' (+'+money(x.amount-x.budget)+')').join(', '):''}
+function renderCategories(){let sums={};current().expense.forEach(x=>{if(Number(x.amount)>0)sums[x.category]=(sums[x.category]||0)+Number(x.amount)});$('categories').innerHTML=Object.keys(sums).length?Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${escapeHtml(k)}</span><b>${money(v)}</b></div>`).join(''):'Aucune dépense saisie.'}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderSummary(){updateTotals()}
+function render(){mergeAllDuplicateIncomes();renderRows('income');renderRows('expense');renderSavings();updateTotals();persist();}
+month.onchange=render;$('addIncome').onclick=()=>add('income');$('addExpense').onclick=()=>add('expense');
+function showSaving(v){$('savingPrivate').classList.toggle('hidden',!v);$('savingToggle').textContent=v?'🙈 Cacher les versements et le cumul':'🔒 Voir les versements et le cumul'}
+$('savingToggle').onclick=()=>{if($('savingPrivate').classList.contains('hidden')){ if(!lockOn('saving')){showSaving(true);return} requirePin(()=>showSaving(true));}else showSaving(false)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hidePrivatePanels();showSaving(false);document.querySelectorAll('.income-box .content').forEach(c=>c.classList.add('hidden'));document.querySelectorAll('.income-box .title').forEach(t=>t.setAttribute('aria-expanded','false'));}});
+showSaving(false);
+function openTab(tab){hidePrivatePanels();document.querySelectorAll('.income-box .content').forEach(c=>c.classList.add('hidden'));document.querySelectorAll('.income-box .title').forEach(t=>t.setAttribute('aria-expanded','false'));if(tab!=='saving'){showSaving(false);$('savingDone').textContent=''}document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));['income','expense','saving','summary','settings'].forEach(id=>$(id).classList.toggle('hidden',id!==tab));if(tab==='summary')renderSummary()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const tab=b.dataset.tab;if(tab==='summary'&&$('summary').classList.contains('hidden')&&lockOn('summary'))requirePin(()=>openTab(tab));else openTab(tab)});
+function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('backup').onclick=()=>download('sauvegarde-budget.json',JSON.stringify({format:'mon-budget-v1',exportedAt:new Date().toISOString(),months:store},null,2),'application/json');
+$('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());const months=obj.months||obj;if(!months||typeof months!=='object')throw Error();if(!confirm('Importer cette sauvegarde ? Les données des mois portant le même nom seront remplacées.'))return;for(const[m,v]of Object.entries(months)){const old=store[m]&&store[m].saving;store[m]=old&&!v.saving?{...v,saving:old}:v}persist();render();$('status').textContent='Sauvegarde importée.'}catch(err){alert('Fichier de sauvegarde invalide.')}e.target.value=''};
+function doReset(){if(!confirm('Effacer TOUTES les données du budget (tous les mois) sur cet appareil ? Cette action est irréversible.'))return;if(!confirm('Confirmer la réinitialisation ?'))return;store={};try{localStorage.removeItem(KEY)}catch(e){}try{const m=month.value;store[m]={income:[],expense:[],saving:[]}}catch(e){}render();try{$('status').textContent='Données réinitialisées.'}catch(e){}alert('Données réinitialisées.');}
+$('reset').onclick=()=>{if(lockOn('reset')&&localStorage.getItem(PIN_KEY))requirePin(()=>doReset());else doReset();};
+$('csv').onclick=()=>{let rows=[['Type','Mois','Categorie','Montant MGA','Prevision MGA','Motifs']];['income','expense'].forEach(t=>current()[t].forEach(x=>rows.push([t,month.value,x.category,x.amount??'',x.budget??'',(x.history||[]).map(h=>h.date+' '+(h.reason||'Sans motif')+' ('+h.value+')').join(' | ')])));(current().saving||[]).forEach(x=>rows.push(['saving',month.value,'Épargne',x.amount,'',(x.date||'')+' '+(x.reason||'')]));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');download('budget-'+month.value+'.csv',csv,'text/csv;charset=utf-8')};
+const themeMeta=document.querySelector('meta[name="theme-color"]'),systemDark=matchMedia('(prefers-color-scheme: dark)');
+function savedTheme(){try{return localStorage.getItem('monBudgetTheme')}catch(e){return null}}
+function applyTheme(t){document.documentElement.dataset.theme=t;const dark=t==='dark';$('themeToggle').textContent=dark?'☀️ Clair':'🌙 Sombre';$('themeToggle').setAttribute('aria-label',dark?'Activer le mode clair':'Activer le mode sombre');themeMeta.content=dark?'#0f1714':'#176b55'}
+$('themeToggle').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('monBudgetTheme',t)}catch(e){}applyTheme(t)};
+systemDark.addEventListener('change',e=>{if(!savedTheme())applyTheme(e.matches?'dark':'light')});
+applyTheme(document.documentElement.dataset.theme);
+const LOCK_KEY='monBudgetLocks';
+const LOCK_DEFS=[{k:'app',label:'🔒 Verrouillage à l\'ouverture',desc:'Demander le code à chaque ouverture de l\'appli'},{k:'totals',label:'👁 Montants totaux en haut',desc:'Masquer Revenus / Dépenses / Épargne / Restant'},{k:'income',label:'💰 Lignes de revenus',desc:'Nom seul, montant après code PIN sur chaque ligne'},{k:'summary',label:'📊 Onglet Bilan',desc:'Demander le code pour ouvrir le Bilan'},{k:'saving',label:'🐷 Versements et cumul d\'épargne',desc:'Demander le code pour voir les versements et le cumul'},{k:'reset',label:'♻️ Réinitialisation des données',desc:'Demander le code avant d\'effacer toutes les données'}];
+function getLocks(){try{const v=JSON.parse(localStorage.getItem(LOCK_KEY)||'{}');return {...Object.fromEntries(LOCK_DEFS.map(d=>[d.k,true])),...v}}catch(e){return Object.fromEntries(LOCK_DEFS.map(d=>[d.k,true]))}}
+function lockOn(k){return getLocks()[k]!==false}
+function setLock(k,v){const l=getLocks();l[k]=v;try{localStorage.setItem(LOCK_KEY,JSON.stringify(l))}catch(e){} renderLockToggles(); applyLockSettings();}
+function renderLockToggles(){const box=$('lockToggles');if(!box)return;box.replaceChildren();const locks=getLocks();const hasPin=!!localStorage.getItem(PIN_KEY);LOCK_DEFS.forEach(d=>{const row=document.createElement('div');row.className='lock-row';const txt=document.createElement('div');const b=document.createElement('b');b.textContent=d.label;const sm=document.createElement('small');sm.textContent=d.desc+(hasPin?'':' — aucun code PIN défini');txt.append(b,sm);const btn=document.createElement('button');btn.type='button';const on=locks[d.k]!==false;btn.textContent=on?'✅ Activé':'⛔ Désactivé';btn.classList.toggle('off',!on);btn.onclick=()=>{setLock(d.k,!on);$('lockTogglesMsg').textContent=d.label+' : '+(on?'désactivé. Accessible sans code.':'activé. Code PIN demandé.')};row.append(txt,btn);box.append(row)})}
+function applyLockSettings(){ if(!lockOn('totals')) applyMask(false); else applyMask(true); if(!lockOn('saving')) showSaving(true); }
+function hideLocksPanel(){const pan=$('locksPanel');if(pan)pan.classList.add('hidden');const b=$('locksBtn');if(b)b.textContent='🔒 Voir les verrouillages';}
+function showLocksPanel(){const pan=$('locksPanel');if(!pan)return;renderLockToggles();pan.classList.remove('hidden');$('locksBtn').textContent='🔒 Cacher les verrouillages';}
+function hideChangePinPanel(){const pan=$('changePinPanel');if(pan)pan.classList.add('hidden');const b=$('changePinBtnShow');if(b)b.textContent='🔑 Voir le changement de code';}
+function showChangePinPanel(){const pan=$('changePinPanel');if(!pan)return;refreshPinStatus();pan.classList.remove('hidden');$('changePinBtnShow').textContent='🔒 Cacher le changement de code';}
+function hidePrivatePanels(){hideLocksPanel();hideChangePinPanel();}
+function normSrc(v){return String(v||'').trim().toLowerCase()}
+function normalizeIncome(item){if(!Array.isArray(item.sources)){const a=Number(item.amount)||0;item.sources=[{source:'',amount:item.amount===''?'':a}];}if(!item.sources.length)item.sources=[{source:'',amount:''}];syncIncomeAmount(item);return item;}
+function syncIncomeAmount(item){if(!Array.isArray(item.sources))return;item.amount=item.sources.reduce((s,x)=>s+(Number(x.amount)||0),0);}
+function mergeSameSourceRows(item){const seen=new Map();item.sources.forEach(x=>{const k=normSrc(x.source);if(seen.has(k)){seen.get(k).amount=(Number(seen.get(k).amount)||0)+(Number(x.amount)||0)}else seen.set(k,x)});item.sources=[...seen.values()];syncIncomeAmount(item);}
+function mergeIncomeIntoExisting(item){normalizeIncome(item);const dup=current().income.find(x=>x!==item&&x.category&&x.category===item.category);if(!dup)return false;normalizeIncome(dup);item.sources.forEach(src=>{const k=normSrc(src.source);const exist=dup.sources.find(x=>normSrc(x.source)===k);if(exist)exist.amount=(Number(exist.amount)||0)+(Number(src.amount)||0);else dup.sources.push({source:src.source,amount:src.amount})});mergeSameSourceRows(dup);const idx=current().income.indexOf(item);if(idx>-1)current().income.splice(idx,1);persist();unlockedIncome.add(dup);render();const cat=dup.category;document.querySelectorAll('.income-box').forEach(bx=>{const t=bx.querySelector('.title');if(t&&t.textContent===cat){const c=bx.querySelector('.content');if(c)c.classList.remove('hidden');t.setAttribute('aria-expanded','true');bx.scrollIntoView({behavior:'smooth',block:'center'});}});return true;}
+// CORRECTION : fusionne AUSSI les doublons déjà enregistrés avant cette version (ex. 2 Salaire déjà dans tes données)
+function mergeAllDuplicateIncomes(){const list=current().income;if(!list||list.length<2)return;const firstByCat=new Map();let changed=false;for(let i=list.length-1;i>=0;i--){const item=list[i];if(!item.category)continue;normalizeIncome(item);if(!firstByCat.has(item.category)){firstByCat.set(item.category,item);continue}const dup=firstByCat.get(item.category);item.sources.forEach(src=>{const k=normSrc(src.source);const exist=dup.sources.find(x=>normSrc(x.source)===k);if(exist)exist.amount=(Number(exist.amount)||0)+(Number(src.amount)||0);else dup.sources.push({source:src.source,amount:src.amount})});mergeSameSourceRows(dup);list.splice(i,1);changed=true;}if(changed){persist();}}
+const PIN_KEY='monBudgetPin';let creating=false,pending=null;
+const hex=a=>[...new Uint8Array(a)].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function hashPin(pin,salt){const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:150000},k,256))}
+function showLock(create,then=null){creating=create;pending=then;document.documentElement.classList.add('locked');$('lockScreen').classList.remove('hidden');$('pin').value=$('pin2').value='';$('pinError').textContent='';
+$('lockTitle').textContent=create?'Créer un code PIN':'🔒 Application verrouillée';$('lockHelp').textContent=create?'4 à 8 chiffres. Note-le : il ne peut pas être récupéré.':'Saisis ton code PIN pour continuer.';
+$('pinOk').textContent=create?'Enregistrer et verrouiller':'Déverrouiller';$('pin2').classList.toggle('hidden',!create);$('pinCancel').classList.toggle('hidden',!create&&!then);$('pinForgot').classList.toggle('hidden',create||!!then);
+if(then){$('lockTitle').textContent=create?'Créer un code PIN':'🔒 Code requis';if(create)$('pinOk').textContent='Enregistrer et continuer'}$('pin').focus()}
+function done(){const then=pending;pending=null;unlock();if(then)then()}
+function unlock(){$('lockScreen').classList.add('hidden');document.documentElement.classList.remove('locked')}
+$('lockButton').onclick=()=>{hidePrivatePanels();unlockedIncome.clear?.(); if(!window.crypto||!crypto.subtle){alert('Verrouillage indisponible : ouvre l’application en HTTPS.');return}applyMask(true);showSaving(false);if(!$('summary').classList.contains('hidden'))openTab('income');showLock(!localStorage.getItem(PIN_KEY))};
+function requirePin(then){if(!window.crypto||!crypto.subtle){alert('Code indisponible : ouvre l’application en HTTPS.');return}showLock(!localStorage.getItem(PIN_KEY),then)}
+$('lockForm').onsubmit=async e=>{e.preventDefault();const pin=$('pin').value,err=$('pinError');$('pinOk').disabled=true;
+try{if(creating){if(!/^\d{4,8}$/.test(pin))err.textContent='Le code doit contenir 4 à 8 chiffres.';else if(pin!==$('pin2').value)err.textContent='Les deux codes sont différents.';else{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(PIN_KEY,JSON.stringify({salt,hash:await hashPin(pin,salt)}));if(pending)done();else showLock(false)}}
+else{const saved=JSON.parse(localStorage.getItem(PIN_KEY));if(await hashPin(pin,saved.salt)===saved.hash)done();else{err.textContent='Code incorrect.';$('pin').value='';$('pin').focus()}}}
+catch(x){err.textContent='Vérification impossible sur ce navigateur.'}finally{$('pinOk').disabled=false}};
+$('pinCancel').onclick=()=>{pending=null;unlock()};
+$('pinForgot').onclick=()=>{if(!confirm('Réinitialiser le code effacera TOUTES les données du budget sur cet appareil. Continuer ?'))return;localStorage.removeItem(PIN_KEY);localStorage.removeItem(KEY);location.reload()};
+function refreshPinStatus(){const has=!!localStorage.getItem(PIN_KEY);const el=$('pinStatus');if(el)el.textContent=has?'Un code PIN est actif. Il sera demandé pour les verrouillages activés.':'Aucun code PIN : crée-en un pour verrouiller.';const o=$('oldPin');if(o)o.style.display=has?'':'none';const r=$('removePinBtn');if(r)r.style.display=has?'':'none';}
+$('locksBtn').onclick=()=>{ if(!$('locksPanel').classList.contains('hidden')){hideLocksPanel();return} requirePin(()=>showLocksPanel()); };
+$('locksHideBtn').onclick=()=>hideLocksPanel();
+$('changePinBtnShow').onclick=()=>{ if(!$('changePinPanel').classList.contains('hidden')){hideChangePinPanel();return} requirePin(()=>showChangePinPanel()); };
+$('changePinHideBtn').onclick=()=>hideChangePinPanel();
+const _cpf=$('changePinForm'); if(_cpf){_cpf.onsubmit=async e=>{e.preventDefault();const msg=$('changePinMsg');msg.textContent='';if(!window.crypto||!crypto.subtle){msg.textContent='Code indisponible : ouvre l’application en HTTPS.';return}const oldV=$('oldPin').value,newV=$('newPin').value,newV2=$('newPin2').value;if(!/^\d{4,8}$/.test(newV)){msg.textContent='Le nouveau code doit contenir 4 à 8 chiffres.';return}if(newV!==newV2){msg.textContent='Les deux nouveaux codes sont différents.';return}try{const savedRaw=localStorage.getItem(PIN_KEY);if(savedRaw){const saved=JSON.parse(savedRaw);if(await hashPin(oldV,saved.salt)!==saved.hash){msg.textContent='Ancien code incorrect.';$('oldPin').value='';$('oldPin').focus();return}}const salt=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(PIN_KEY,JSON.stringify({salt,hash:await hashPin(newV,salt)}));_cpf.reset();msg.textContent='✅ Code PIN changé.';refreshPinStatus();renderLockToggles();}catch(x){msg.textContent='Changement impossible sur ce navigateur.'}};
+ const _rp=$('removePinBtn'); if(_rp)_rp.onclick=()=>{if(!confirm('Supprimer le code PIN ? Les verrouillages ne demanderont plus de code.'))return;localStorage.removeItem(PIN_KEY);_cpf.reset();$('changePinMsg').textContent='Code PIN supprimé.';refreshPinStatus();renderLockToggles();};}
+refreshPinStatus();
+
+if(localStorage.getItem(PIN_KEY)&&lockOn('app'))showLock(false);
+function applyMask(hidden){document.querySelector('.cards').classList.toggle('masked',hidden);$('toggleAmounts').textContent=hidden?'👁 Montrer les montants':'🙈 Cacher les montants'}
+$('toggleAmounts').onclick=()=>{if(document.querySelector('.cards').classList.contains('masked')){ if(!lockOn('totals')){applyMask(false);return} requirePin(()=>applyMask(false));}else applyMask(true)};
+if(lockOn('totals'))applyMask(true);else applyMask(false);
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;var b=$('installBtn');if(b)b.style.display=''});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;var b=$('installBtn');if(b)b.style.display='none'});
+var _ib=$('installBtn');if(_ib)_ib.onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted')_ib.style.display='none';return}alert('Pour installer :\n• Android / Chrome : menu ⋮ → Installer l’application / Ajouter à l’écran d’accueil.\n• iPhone : Partager → Ajouter à l’écran d’accueil.\n• PC : icône Installer dans la barre d’adresse, ou menu ⋮ → Installer.');};
+if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){var b2=$('installBtn');if(b2)b2.style.display='none'}
+render();
+setTimeout(()=>{try{if(document.documentElement.classList.contains('locked')&&$('lockScreen').classList.contains('hidden')){document.documentElement.classList.remove('locked');$('lockScreen').classList.add('hidden');}}catch(e){}},800);
+</script>
+</body></html>
