@@ -57,7 +57,7 @@ html.locked main{display:none}
 .cards.two{grid-template-columns:1fr 1fr}.cards.two .card:last-child{grid-column:auto!important}@media(max-width:420px){.cards.two{grid-template-columns:1fr}}@media(max-width:480px){.tabs button span{display:none}}#savingHistory td,#savingHistory th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}#savingHistory td:first-child,#savingHistory th:first-child{text-align:left}
 </style>
 </head>
-<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='20'){localStorage.setItem('monBudgetVersion','20');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
+<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='21'){localStorage.setItem('monBudgetVersion','21');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
 <div id="lockScreen" class="lock hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle"><form id="lockForm" novalidate>
 <h2 id="lockTitle"></h2><small id="lockHelp"></small>
 <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code PIN" aria-label="Code PIN">
@@ -68,7 +68,7 @@ html.locked main{display:none}
 <button id="pinForgot" type="button" class="link">Code oublié ?</button>
 </form></div>
 <main class="wrap">
-<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 20</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><input id="month" type="month" aria-label="Mois du budget"></div></header>
+<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 21</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><input id="month" type="month" aria-label="Mois du budget"></div></header>
 <div class="amount-tools"><button id="toggleAmounts" class="secondary" type="button"></button></div>
 <div class="cards">
 <div class="card"><div class="label">Revenus</div><div class="value" id="incomeTotal">0 Ar</div></div>
@@ -126,6 +126,8 @@ function showLocksPanel(){const pan=$('locksPanel');if(!pan)return;renderLockTog
 function hideChangePinPanel(){const pan=$('changePinPanel');if(pan)pan.classList.add('hidden');const b=$('changePinBtnShow');if(b)b.textContent='Voir le changement de code';}
 function showChangePinPanel(){const pan=$('changePinPanel');if(!pan)return;refreshPinStatus();pan.classList.remove('hidden');const b=$('changePinBtnShow');if(b)b.textContent='Cacher le changement de code';}
 function hidePrivatePanels(){hideLocksPanel();hideChangePinPanel();}
+function calcAmount(raw){if(raw==null)return NaN;let t=String(raw).trim();if(!t)return NaN;t=t.replace(/\u00a0/g,'').replace(/Ar$/i,'').trim();t=t.replace(/[xX\u00d7\u2715]/g,'*');t=t.replace(/,/g,'.');t=t.replace(/\s+/g,'');if(!/^[0-9+\-*/().]+$/.test(t))return NaN;if(/[*+\-/.]$/.test(t))return NaN;try{const v=Function('"use strict";return ('+t+')')();if(typeof v!=='number'||!isFinite(v))return NaN;return Math.round(v);}catch(e){return NaN;}}
+function resolveCalcInput(el){if(!el)return NaN;const v=calcAmount(el.value);if(!isNaN(v)&&/[xX\u00d7\u2715*+\-/]/.test(el.value)){el.value=String(v);}return v;}
 function renderRows(type){
  const target=$(type+'Rows');target.replaceChildren();
  current()[type].forEach((item,i)=>{
@@ -155,9 +157,9 @@ function renderRows(type){
       const srow=document.createElement('div');srow.className='source-row';
       const srcIn=document.createElement('input');srcIn.type='text';srcIn.maxLength=80;srcIn.placeholder='Source';srcIn.value=src.source||'';
       srcIn.oninput=()=>{src.source=srcIn.value;persist();};
-      const amt=document.createElement('input');amt.type='number';amt.min='0';amt.step='1';amt.placeholder='Montant en Ar';amt.value=src.amount;
-      amt.oninput=()=>{src.amount=amt.value===''?'':Math.max(0,Number(amt.value)||0);syncIncomeAmount(item);persist();updateTotals();refreshTotal();};
-      amt.addEventListener('change',()=>{mergeSameSourceRows(item);persist();render();});
+      const amt=document.createElement('input');amt.type='text';amt.inputMode='decimal';amt.placeholder='Montant en Ar';amt.value=src.amount;
+      amt.oninput=()=>{const v=calcAmount(amt.value);src.amount=amt.value===''?'':(isNaN(v)?amt.value:Math.max(0,v));syncIncomeAmount(item);persist();updateTotals();refreshTotal();};
+      amt.addEventListener('change',()=>{resolveCalcInput(amt);mergeSameSourceRows(item);persist();render();});
       const sdel=document.createElement('button');sdel.type='button';sdel.textContent='x';
       sdel.onclick=()=>{if(item.sources.length>1){const ix=item.sources.indexOf(src);if(ix>-1)item.sources.splice(ix,1)}else{item.sources=[{source:'',amount:''}]}syncIncomeAmount(item);persist();render();};
       srow.append(srcIn,amt,sdel);return {row:srow,srcIn};
@@ -177,12 +179,15 @@ function renderRows(type){
   const budget=amount.cloneNode();budget.placeholder='0';budget.value=item.budget??'';budget.setAttribute('aria-label','Prévision en ariary');amount.placeholder='0';
   const field=(text,input)=>{const l=document.createElement('label');l.append(text,input);return l};
   const refresh=()=>{const p=Number(item.budget)||0,d=Number(item.amount)||0,over=p>0&&d>p;box.classList.toggle('over',over);state.textContent=!p?'':over?'⚠️ Dépassement de '+money(d-p):d<p?'✅ Reste : '+money(p-d):'✔️ Prévision atteinte, reste : '+money(0)};
+  budget.addEventListener('change',()=>{resolveCalcInput(budget);});
   budget.oninput=()=>{item.budget=budget.value===''?'':Math.max(0,Number(budget.value)||0);persist();refresh();updateTotals()};
   amount.oninput=()=>{item.amount=amount.value===''?'':Math.max(0,Number(amount.value)||0);persist();refresh();updateTotals()};
   row.append(field('Prévision (Ar)',budget),field('Total dépensé (Ar)',amount),del);const daily=document.createElement('form');daily.className='daily';daily.noValidate=true;
-  const add1=amount.cloneNode();add1.value='';add1.placeholder='Montant du jour';add1.min='1';add1.setAttribute('aria-label','Montant à ajouter aujourd’hui');
+  const add1=amount.cloneNode();add1.type='text';add1.inputMode='decimal';add1.removeAttribute('min');add1.value='';add1.placeholder='Montant (ex. : 20000x30)';add1.setAttribute('aria-label','Montant a ajouter aujourd\'hui - tu peux taper 20000x30');
+  add1.addEventListener('change',()=>{resolveCalcInput(add1);});
+  add1.addEventListener('blur',()=>{resolveCalcInput(add1);});
   const ok=document.createElement('button');ok.textContent='＋ Ajouter';const why=document.createElement('input');why.type='text';why.className='reason';why.maxLength=80;why.placeholder='Motif (ex. : riz, poisson)';why.setAttribute('aria-label','Motif de la dépense');daily.append(why,add1,ok);
-  daily.onsubmit=e=>{e.preventDefault();const v=Math.round(Number(add1.value));const motif=why.value.trim();if(!motif){alert('Saisis le motif de la dépense.');why.focus();return}if(!(v>0)){alert('Saisis un montant supérieur à 0.');add1.focus();return}
+  daily.onsubmit=e=>{e.preventDefault();resolveCalcInput(add1);const v=Math.round(calcAmount(add1.value));const motif=why.value.trim();if(!motif){alert('Saisis le motif de la dépense.');why.focus();return}if(!(v>0)){alert('Saisis un montant supérieur à 0.');add1.focus();return}
    const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
    if(!today.startsWith(month.value)&&!confirm('Le mois affiché n’est pas le mois en cours. Ajouter quand même à ce mois ?'))return;
    (item.history||(item.history=[])).push({date:today,value:v,reason:motif});item.amount=(Number(item.amount)||0)+v;render()};

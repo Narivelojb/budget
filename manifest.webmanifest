@@ -1,7 +1,7 @@
 {
   "name": "Mon Budget Mensuel",
   "short_name": "Mon Budget",
-  "start_url": "./index.html?v=20",
+  "start_url": "./index.html?v=21",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
