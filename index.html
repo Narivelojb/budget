@@ -134,12 +134,13 @@ function renderRows(type){
     });
     const totalLine=document.createElement('div');totalLine.className='income-total';totalLine.textContent='Total '+(item.category||'revenu')+' : '+money(Number(item.amount)||0);content.append(totalLine);
     const addSrc=document.createElement('button');addSrc.type='button';addSrc.className='secondary';addSrc.textContent='＋ Ajouter une source';addSrc.style.marginTop='8px';
-    addSrc.onclick=()=>{item.sources.push({source:'',amount:''});unlockedIncome.add(item);persist();render();const cat=item.category;document.querySelectorAll('.income-box').forEach(bx=>{const t=bx.querySelector('.title');if(t&&t.textContent===cat){const c=bx.querySelector('.content');if(c)c.classList.remove('hidden');t.setAttribute('aria-expanded','true');bx.scrollIntoView({behavior:'smooth',block:'center'});const ins=bx.querySelectorAll('.source-row input[type="text"]');const last=ins[ins.length-1];if(last)last.focus();}});};
+    addSrc.onclick=()=>{item.sources.push({source:'',amount:''});unlockedIncome.add(item);persist();render();const cat=item.category;document.querySelectorAll('.income-box').forEach(bx=>{const t=bx.querySelector('.title');if(t&&t.textContent===cat){const c=bx.querySelector('.content');if(c)c.classList.remove('hidden');t.setAttribute('aria-expanded','true');const ins=bx.querySelectorAll('.source-row input[type="text"]');const last=ins[ins.length-1];if(last)last.focus();}});};
     const delAll=document.createElement('button');delAll.type='button';delAll.textContent='× Supprimer ce revenu';delAll.style.marginTop='8px';delAll.style.background='var(--del-bg)';delAll.style.color='var(--del-text)';
     delAll.onclick=()=>{current()[type].splice(i,1);persist();render();};
     const hideBtn=document.createElement('button');hideBtn.type='button';hideBtn.className='secondary';hideBtn.textContent='🔒 Cacher le montant';hideBtn.style.marginTop='8px';
     hideBtn.onclick=()=>{unlockedIncome.delete(item); toggle(false);};
-    content.append(addSrc,delAll,hideBtn);box.append(title,content);toggle(false);target.append(box);return}
+    // CORRECTION : ne pas refermer la ligne à chaque reconstruction. Si elle était ouverte, elle reste ouverte.
+    content.append(addSrc,delAll,hideBtn);box.append(title,content);toggle(unlockedIncome.has(item));target.append(box);return}
   const box=document.createElement('div');box.className='exp';
   const state=document.createElement('div');state.className='state';
   const budget=amount.cloneNode();budget.placeholder='0';budget.value=item.budget??'';budget.setAttribute('aria-label','Prévision en ariary');amount.placeholder='0';
