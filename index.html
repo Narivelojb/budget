@@ -57,7 +57,7 @@ html.locked main{display:none}
 .cards.two{grid-template-columns:1fr 1fr}.cards.two .card:last-child{grid-column:auto!important}@media(max-width:420px){.cards.two{grid-template-columns:1fr}}@media(max-width:480px){.tabs button span{display:none}}#savingHistory td,#savingHistory th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}#savingHistory td:first-child,#savingHistory th:first-child{text-align:left}
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style>
 </head>
-<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='21'){localStorage.setItem('monBudgetVersion','21');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
+<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='22'){localStorage.setItem('monBudgetVersion','22');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
 <div id="lockScreen" class="lock hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle"><form id="lockForm" novalidate>
 <h2 id="lockTitle"></h2><small id="lockHelp"></small>
 <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code PIN" aria-label="Code PIN">
@@ -85,14 +85,9 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <section id="settings" class="hidden"><h2>Sauvegarde et exportation</h2><p class="muted">Les modifications sont enregistrées automatiquement dans ce navigateur, sur cet appareil.</p><div class="actions"><button id="backup">Télécharger une sauvegarde</button><label class="btn secondary" for="restore">Importer une sauvegarde</label><input id="restore" type="file" accept=".json,application/json" class="hidden"><button id="csv" class="secondary">Exporter le mois en CSV</button></div><div class="notice" id="status" role="status">Sauvegarde locale activée.</div>
 <hr><h2>☁️ Synchronisation entre appareils</h2>
 <p class="muted">La clé et l'URL sont enregistrées une fois pour toutes sur cet appareil. Après ça, l'appli se reconnecte toute seule, même si tu ne l'utilises pas pendant un moment. Elle ne te redemandera plus de coller la clé.</p>
-<div id="cloudGate">
-  <p class="muted">Protégé par ton code PIN. Tape ton code pour afficher la synchro.</p>
-  <input id="cloudPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code PIN" style="max-width:200px">
-  <button id="cloudShowBtn" class="secondary" type="button">Afficher la synchro</button>
-  <button id="cloudHideBtn" class="secondary hidden" type="button">Masquer la synchro</button>
-  <p id="cloudGateMsg" class="muted" role="status"></p>
-</div>
-<div id="cloudZone" class="hidden" style="margin-top:12px">
+<button id="cloudShowBtn" class="secondary" type="button" onclick="document.getElementById('cloudZone').classList.remove('hidden');document.getElementById('cloudHideBtn').classList.remove('hidden');this.classList.add('hidden');">Afficher la synchro</button>
+<button id="cloudHideBtn" class="secondary hidden" type="button" onclick="document.getElementById('cloudZone').classList.add('hidden');this.classList.add('hidden');document.getElementById('cloudShowBtn').classList.remove('hidden');">Masquer la synchro</button>
+<div id="cloudZone" style="margin-top:12px">
   <div id="cloudSetup">
     <p class="muted">À faire une seule fois par appareil : colle l'URL et la clé publique (la même que Stock / Maintenance), puis ton email et mot de passe cloud.</p>
     <div style="display:grid;gap:10px;max-width:420px">
@@ -326,26 +321,4 @@ if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.sta
 render();
 try{initSettingsMenus()}catch(e){}
 </script>
-</body></htmlasync function cloudPullB(){
-  if(!cloudSessionB||!navigator.onLine) return;
-  // Si tu es en train d'écrire dans un champ, on ne touche à rien
-  const ae=document.activeElement;
-  if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')) return;
-  const rows=await cloudReqB('budget_data?select=payload,updated_at&user_id=eq.'+encodeURIComponent(cloudSessionB.user.id),{method:'GET',headers:{'Prefer':'return=representation'}});
-  if(rows&&rows.length){
-    if(rows[0].updated_at===cloudLastUpdatedB) return;
-    const p=rows[0].payload;
-    if(p&&typeof p==='object'){
-      // Si les données sont exactement les mêmes, on ne ré-affiche pas, pour ne pas perdre ce que tu écris
-      if(JSON.stringify(p)===JSON.stringify(store)){ cloudLastUpdatedB=rows[0].updated_at; return; }
-      // Si tu es en train d'écrire, on attend le prochain tour
-      const ae2=document.activeElement;
-      if(ae2 && (ae2.tagName==='INPUT'||ae2.tagName==='TEXTAREA'||ae2.tagName==='SELECT')) return;
-      cloudLastUpdatedB=rows[0].updated_at;
-      store=p; localStorage.setItem(KEY, JSON.stringify(store));
-      if(typeof render==='function') render();
-      cloudMsgB('Données récupérées du cloud • '+new Date(rows[0].updated_at).toLocaleString('fr-FR'));
-    }
-  } else { await cloudPushB(); }
-}
->
+</body></html>
