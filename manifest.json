@@ -1,0 +1,18 @@
+{
+  "name": "Mon Budget Mensuel",
+  "short_name": "Mon Budget",
+  "description": "Mon budget mensuel",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#176b55",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon-dollar.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
