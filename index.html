@@ -57,7 +57,7 @@ html.locked main{display:none}
 .cards.two{grid-template-columns:1fr 1fr}.cards.two .card:last-child{grid-column:auto!important}@media(max-width:420px){.cards.two{grid-template-columns:1fr}}@media(max-width:480px){.tabs button span{display:none}}#savingHistory td,#savingHistory th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}#savingHistory td:first-child,#savingHistory th:first-child{text-align:left}
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style>
 </head>
-<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='21'){localStorage.setItem('monBudgetVersion','21');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
+<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='23'){localStorage.setItem('monBudgetVersion','23');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
 <div id="lockScreen" class="lock hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle"><form id="lockForm" novalidate>
 <h2 id="lockTitle"></h2><small id="lockHelp"></small>
 <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code PIN" aria-label="Code PIN">
@@ -68,7 +68,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <button id="pinForgot" type="button" class="link">Code oublié ?</button>
 </form></div>
 <main class="wrap">
-<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 21</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><input id="month" type="month" aria-label="Mois du budget"></div></header>
+<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 23</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><input id="month" type="month" aria-label="Mois du budget"></div></header>
 <div class="amount-tools"><button id="toggleAmounts" class="secondary" type="button"></button></div>
 <div class="cards">
 <div class="card"><div class="label">Revenus</div><div class="value" id="incomeTotal">0 Ar</div></div>
@@ -82,7 +82,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <section id="expense" class="hidden"><h2>Mes dépenses</h2><div id="expenseRows"></div><button id="addExpense" class="secondary">＋ Ajouter une dépense</button></section>
 <section id="saving" class="hidden"><h2>Mon épargne</h2><div id="legacy" class="notice hidden"><span id="legacyText"></span><div class="actions"><button id="legacyMove" type="button">Transférer vers l’onglet Épargne</button></div></div><form id="savingForm" class="daily" novalidate><input id="savingReason" class="reason" type="text" maxlength="80" placeholder="Motif (facultatif)" aria-label="Motif de l’épargne"><input id="savingAmount" type="number" min="1" step="1" placeholder="Montant (Ar)" aria-label="Montant à épargner en ariary"><button>＋ Épargner</button></form><p id="savingDone" class="muted" role="status"></p><button id="savingToggle" class="secondary" type="button"></button><div id="savingPrivate" class="hidden" style="margin-top:16px"><div class="cards two"><div class="card"><div class="label">Épargne du mois</div><div class="value" id="savingMonth">0 Ar</div></div><div class="card"><div class="label">Épargne cumulée</div><div class="value" id="savingTotal">0 Ar</div></div></div><h2 style="margin-top:20px">Versements du mois</h2><div id="savingRows" class="muted"></div><h2 style="margin-top:20px">Cumul mois par mois</h2><div id="savingHistory" class="muted"></div></div></section>
 <section id="summary" class="hidden"><h2>Bilan du mois</h2><table><tbody><tr><td>Total des revenus</td><td id="sumIncome">0 Ar</td></tr><tr><td>Total des prévisions</td><td id="sumBudget">0 Ar</td></tr><tr><td>Total des dépenses</td><td id="sumExpense">0 Ar</td></tr><tr><td>Épargne du mois</td><td id="sumSaving">0 Ar</td></tr><tr><td>Épargne cumulée</td><td id="sumSavingTotal">0 Ar</td></tr><tr><td>Reste transférable</td><td id="sumBalance">0 Ar</td></tr></tbody></table><h2 style="margin-top:20px">Dépenses par catégorie</h2><div id="categories" class="muted">Aucune dépense saisie.</div></section>
-<section id="settings" class="hidden"><h2>Sauvegarde et exportation</h2><p class="muted">Les modifications sont enregistrées automatiquement dans ce navigateur, sur cet appareil.</p><div class="actions"><button id="backup">Télécharger une sauvegarde</button><label class="btn secondary" for="restore">Importer une sauvegarde</label><input id="restore" type="file" accept=".json,application/json" class="hidden"><button id="csv" class="secondary">Exporter le mois en CSV</button></div><div class="notice" id="status" role="status">Sauvegarde locale activée.</div><hr><h2>Verrouillages</h2><p class="muted">La liste est cachee et verrouillee. Clique pour louvrir avec ton code PIN.</p><button id="locksBtn" class="secondary" type="button">Voir les verrouillages</button><div id="locksPanel" class="hidden" style="margin-top:12px"><p class="muted">Active ou desactive chaque verrouillage.</p><div id="lockToggles"></div><p id="lockTogglesMsg" class="muted" role="status"></p><button id="locksHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher les verrouillages</button></div><hr><h2>Changement de mot de passe / code PIN</h2><p class="muted">Le contenu est cache et verrouille.</p><button id="changePinBtnShow" class="secondary" type="button">Voir le changement de code</button><div id="changePinPanel" class="hidden" style="margin-top:12px"><p class="muted" id="pinStatus"></p><form id="changePinForm" novalidate style="display:grid;gap:10px;max-width:340px;margin-top:10px"><input id="oldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ancien code PIN"><input id="newPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nouveau code (4 a 8 chiffres)"><input id="newPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Confirmer le nouveau code"><p id="changePinMsg" class="muted" role="status"></p><div class="actions" style="margin-top:0"><button id="changePinBtn" type="submit">Changer le code</button><button id="removePinBtn" type="button" class="secondary">Supprimer le code</button></div></form><button id="changePinHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher le changement de code</button></div><hr><h2>Réinitialisation</h2><p class="muted">Demande le code PIN seulement si son verrouillage est active ci-dessus.</p><p class="muted">Efface les données de tous les mois sur cet appareil.</p><button id="reset" type="button">♻️ Réinitialiser les données</button></section>
+<section id="settings" class="hidden"><h2>Sauvegarde et exportation</h2><p class="muted">Les modifications sont enregistrées automatiquement dans ce navigateur, sur cet appareil.</p><div class="actions"><button id="backup">Télécharger une sauvegarde</button><label class="btn secondary" for="restore">Importer une sauvegarde</label><input id="restore" type="file" accept=".json,application/json" class="hidden"><button id="csv" class="secondary">Exporter le mois en CSV</button></div><div class="notice" id="status" role="status">Sauvegarde locale activée.</div>
+<hr><h2>Synchronisation entre appareils (Firebase)</h2>
+<p class="muted">Colle ici la configuration de ton projet Firebase (objet firebaseConfig). Elle reste enregistrée sur cet appareil. Une fois activée, chaque appareil avec la même config partage les mêmes données.</p>
+<p class="muted" id="syncState">Synchro : désactivée</p>
+<textarea id="fbConfig" rows="6" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text)" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+<div class="actions"><button id="fbSave" type="button">Activer la synchro</button><button id="fbOff" type="button" class="secondary">Désactiver</button><button id="fbPush" type="button" class="secondary">Envoyer mes données vers le cloud maintenant</button></div>
+<p class="muted">Astuce : sur le 2e appareil, colle la MÊME config et clique sur Activer. Attends 5 secondes, tes données arrivent toutes seules.</p><hr><h2>Verrouillages</h2><p class="muted">La liste est cachee et verrouillee. Clique pour louvrir avec ton code PIN.</p><button id="locksBtn" class="secondary" type="button">Voir les verrouillages</button><div id="locksPanel" class="hidden" style="margin-top:12px"><p class="muted">Active ou desactive chaque verrouillage.</p><div id="lockToggles"></div><p id="lockTogglesMsg" class="muted" role="status"></p><button id="locksHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher les verrouillages</button></div><hr><h2>Changement de mot de passe / code PIN</h2><p class="muted">Le contenu est cache et verrouille.</p><button id="changePinBtnShow" class="secondary" type="button">Voir le changement de code</button><div id="changePinPanel" class="hidden" style="margin-top:12px"><p class="muted" id="pinStatus"></p><form id="changePinForm" novalidate style="display:grid;gap:10px;max-width:340px;margin-top:10px"><input id="oldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ancien code PIN"><input id="newPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nouveau code (4 a 8 chiffres)"><input id="newPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Confirmer le nouveau code"><p id="changePinMsg" class="muted" role="status"></p><div class="actions" style="margin-top:0"><button id="changePinBtn" type="submit">Changer le code</button><button id="removePinBtn" type="button" class="secondary">Supprimer le code</button></div></form><button id="changePinHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher le changement de code</button></div><hr><h2>Réinitialisation</h2><p class="muted">Demande le code PIN seulement si son verrouillage est active ci-dessus.</p><p class="muted">Efface les données de tous les mois sur cet appareil.</p><button id="reset" type="button">♻️ Réinitialiser les données</button></section>
 <footer>Mon budget by Narivelo 2026</footer>
 </main>
 <script>
@@ -96,7 +102,7 @@ const $=id=>document.getElementById(id), month=$('month');
 const now=new Date();month.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
 const current=()=>store[month.value]||(store[month.value]={income:[],expense:[]});
 const money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(n)+' Ar';
-function persist(){localStorage.setItem(KEY,JSON.stringify(store));$('status').textContent='Enregistré automatiquement · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function persist(){localStorage.setItem(KEY,JSON.stringify(store));$('status').textContent='Enregistré automatiquement · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});try{if(window.__pushCloud)window.__pushCloud();}catch(e){}}
 function add(type){let cat=(type==='income'?incomeCats:expenseCats)[0];if(type==='income'){const used=new Set(current().income.map(x=>x.category));const free=incomeCats.find(c=>!used.has(c));cat=free||'';}else{const used=new Set(current().expense.map(x=>x.category));const free=expenseCats.find(c=>!used.has(c));cat=free||'';}const item={category:cat,amount:''};if(type==='income'){item.sources=[{source:'',amount:''}];}current()[type].push(item);if(type==='expense')openLines.add(item);if(type==='income')unlockedIncome.add(item);render();}
 function normSrc(v){return String(v||'').trim().toLowerCase()}
 function normalizeIncome(item){if(!Array.isArray(item.sources)){const a=Number(item.amount)||0;item.sources=[{source:'',amount:item.amount===''?'':a}];}if(!item.sources.length)item.sources=[{source:'',amount:''}];syncIncomeAmount(item);return item;}
@@ -298,5 +304,64 @@ var _ib=$('installBtn');if(_ib)_ib.onclick=async()=>{if(deferredPrompt){deferred
 if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){var b2=$('installBtn');if(b2)b2.style.display='none'}
 render();
 try{initSettingsMenus()}catch(e){}
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const CFG_KEY='monBudgetFirebaseConfig';
+const cfgEl=document.getElementById('fbConfig');
+const stateEl=document.getElementById('syncState');
+try{ const saved=localStorage.getItem(CFG_KEY); if(saved && cfgEl) cfgEl.value=saved; }catch(e){}
+function setState(t){ if(stateEl) stateEl.textContent='Synchro : '+t; const st=document.getElementById('status'); if(st && t!=='désactivée') st.textContent='Synchro cloud : '+t; }
+let db=null, uid=null, unsub=null, pushTimer=null, applying=false, lastPush=0;
+window.__pushCloud=()=>{ if(!db||!uid) return; clearTimeout(pushTimer); pushTimer=setTimeout(async()=>{ try{ let s={}; try{s=JSON.parse(localStorage.getItem('monBudgetMensuel_v1')||'{}')||{}}catch(e){} await setDoc(doc(db,'budgets','budget-principal'),{data:JSON.stringify(s),updatedAt:Date.now()},{merge:true}); lastPush=Date.now(); setState('synchronisé · '+new Date().toLocaleTimeString('fr-FR')); }catch(e){ setState('erreur envoi : '+(e.message||e)); } },800); };
+async function startSync(){
+  let raw=''; try{ raw=localStorage.getItem(CFG_KEY)||''; }catch(e){}
+  if(!raw){ setState('désactivée — colle ta config Firebase'); return; }
+  let cfg; try{ cfg=JSON.parse(raw); }catch(e){ setState('config invalide — vérifie le JSON'); return; }
+  if(!cfg.apiKey||!cfg.projectId){ setState('config incomplète'); return; }
+  try{
+    setState('connexion...');
+    const app=initializeApp(cfg,'budget-sync');
+    const auth=getAuth(app); db=getFirestore(app);
+    onAuthStateChanged(auth, async(user)=>{
+      if(!user){ try{ await signInAnonymously(auth); }catch(e){ setState('Auth anonyme non activée dans Firebase > Authentication'); } return; }
+      uid=user.uid;
+      // Si cet appareil a des données locales plus récentes et le cloud est vide, on pousse d'abord
+      setState('connecté · en attente du cloud...');
+      if(unsub) unsub();
+      unsub=onSnapshot(doc(db,'budgets','budget-principal'),(snap)=>{
+        if(!snap.exists()){
+          setState('cloud vide — envoi de tes données locales...');
+          window.__pushCloud(); return;
+        }
+        const d=snap.data(); if(!d||!d.data) return;
+        if(Date.now()-lastPush<2000) return; // on vient d'envoyer, on ignore l'écho
+        if(applying) return; applying=true;
+        try{
+          const cloud=JSON.parse(d.data||'{}')||{};
+          const local=JSON.parse(localStorage.getItem('monBudgetMensuel_v1')||'{}')||{};
+          // Ne pas écraser avec un cloud vide si local a des données
+          if(Object.keys(cloud).length===0 && Object.keys(local).length>0){ applying=false; return; }
+          localStorage.setItem('monBudgetMensuel_v1', d.data);
+          // Appliquer dans l'appli sans recharger : on recharge proprement
+          if(JSON.stringify(cloud)!==JSON.stringify(local)){
+            setState('nouvelles données reçues — actualisation...');
+            setTimeout(()=>location.reload(),400);
+          } else setState('synchronisé');
+        }catch(e){} applying=false;
+      },(e)=>setState('erreur lecture : '+(e.message||e)));
+    });
+  }catch(e){ setState('erreur : '+(e.message||e)); }
+}
+document.getElementById('fbSave')?.addEventListener('click',()=>{
+  const v=(cfgEl.value||'').trim(); if(!v){ alert('Colle d\'abord ta config Firebase'); return; }
+  try{ JSON.parse(v); }catch(e){ alert('JSON invalide. Colle l\'objet complet entre { }'); return; }
+  localStorage.setItem(CFG_KEY,v); alert('Config enregistrée. La page va se recharger pour activer la synchro.'); location.reload();
+});
+document.getElementById('fbOff')?.addEventListener('click',()=>{ localStorage.removeItem(CFG_KEY); alert('Synchro désactivée sur cet appareil.'); location.reload(); });
+document.getElementById('fbPush')?.addEventListener('click',()=>{ window.__pushCloud(); alert('Envoi demandé. Vérifie l\'état de synchro.'); });
+if(localStorage.getItem(CFG_KEY)) startSync(); else setState('désactivée');
 </script>
 </body></html>
