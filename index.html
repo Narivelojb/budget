@@ -324,6 +324,31 @@ try{initSettingsMenus()}catch(e){}
 <script>
 </script>
 <script>
+<script>
+(function(){
+  // Si les scripts Firebase de Google n'ont pas chargé (vieux cache), on les recharge tout seul, 3 fois.
+  var tries = 0;
+  function loadOne(src, next){
+    var s = document.createElement('script');
+    s.src = src; s.onload = next; s.onerror = function(){ setTimeout(function(){ loadOne(src, next); }, 2000); };
+    document.head.appendChild(s);
+  }
+  function ensure(){
+    if(typeof firebase !== 'undefined') return;
+    tries++;
+    if(tries > 3) return;
+    loadOne('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', function(){
+      loadOne('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js', function(){
+        loadOne('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js', function(){
+          setTimeout(ensure, 500);
+        });
+      });
+    });
+  }
+  window.addEventListener('load', function(){ setTimeout(ensure, 500); });
+  setTimeout(ensure, 1500);
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -360,7 +385,7 @@ function cloudApplyB(p){ if(!p) return; try{ if(JSON.stringify(p)===JSON.stringi
 function cloudFBInitB(){
   if(cloudFBApp) return true;
   try{
-    if(typeof firebase === 'undefined') { cloudMsgB('Firebase pas encore chargé — vérifie Internet une fois, puis rouvre. Tes chiffres locaux restent.'); return false; }
+    if(typeof firebase === 'undefined') { cloudMsgB('Firebase en cours de chargement… attends 5 secondes, puis reclique Se connecter. Tes chiffres locaux restent.'); setTimeout(function(){ try{ cloudFBInitB(); }catch(e){} }, 3000); return false; }
     cloudFBApp = firebase.initializeApp(FIREBASE_CONFIG_B);
     cloudFBAuth = firebase.auth();
     try{ cloudFBAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
