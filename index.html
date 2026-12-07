@@ -58,7 +58,7 @@ html.locked main{display:none}
 .cards.two{grid-template-columns:1fr 1fr}.cards.two .card:last-child{grid-column:auto!important}@media(max-width:420px){.cards.two{grid-template-columns:1fr}}@media(max-width:480px){.tabs button span{display:none}}#savingHistory td,#savingHistory th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}#savingHistory td:first-child,#savingHistory th:first-child{text-align:left}
 footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28px}</style>
 </head>
-<body><script>try{if(localStorage.getItem('monBudgetVersion')!=='33'){localStorage.setItem('monBudgetVersion','33');if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}}}catch(e){}</script>
+<body>
 <div id="lockScreen" class="lock hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle"><form id="lockForm" novalidate>
 <h2 id="lockTitle"></h2><small id="lockHelp"></small>
 <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Code PIN" aria-label="Code PIN">
