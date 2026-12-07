@@ -69,7 +69,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <button id="pinForgot" type="button" class="link">Code oublié ?</button>
 </form></div>
 <main class="wrap">
-<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 21</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><div class="month-col"><input id="month" type="month" aria-label="Mois du budget"><div id="localDateTime" aria-live="off"></div></div></div></header>
+<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 33</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><div class="month-col"><input id="month" type="month" aria-label="Mois du budget"><div id="localDateTime" aria-live="off"></div></div></div></header>
 <div class="amount-tools"><button id="toggleAmounts" class="secondary" type="button"></button></div>
 <div class="cards">
 <div class="card"><div class="label">Revenus</div><div class="value" id="incomeTotal">0 Ar</div></div>
@@ -320,34 +320,6 @@ var _ib=$('installBtn');if(_ib)_ib.onclick=async()=>{if(deferredPrompt){deferred
 if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){var b2=$('installBtn');if(b2)b2.style.display='none'}
 render();
 try{initSettingsMenus()}catch(e){}
-</script>
-<script>
-</script>
-<script>
-<script>
-(function(){
-  // Si les scripts Firebase de Google n'ont pas chargé (vieux cache), on les recharge tout seul, 3 fois.
-  var tries = 0;
-  function loadOne(src, next){
-    var s = document.createElement('script');
-    s.src = src; s.onload = next; s.onerror = function(){ setTimeout(function(){ loadOne(src, next); }, 2000); };
-    document.head.appendChild(s);
-  }
-  function ensure(){
-    if(typeof firebase !== 'undefined') return;
-    tries++;
-    if(tries > 3) return;
-    loadOne('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', function(){
-      loadOne('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js', function(){
-        loadOne('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js', function(){
-          setTimeout(ensure, 500);
-        });
-      });
-    });
-  }
-  window.addEventListener('load', function(){ setTimeout(ensure, 500); });
-  setTimeout(ensure, 1500);
-})();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
