@@ -311,7 +311,7 @@ if(localStorage.getItem(PIN_KEY)&&lockOn('app'))showLock(false);
 function applyMask(hidden){document.querySelector('.cards').classList.toggle('masked',hidden);$('toggleAmounts').textContent=hidden?'👁 Montrer les montants':'🙈 Cacher les montants'}
 $('toggleAmounts').onclick=()=>{if(document.querySelector('.cards').classList.contains('masked')){ if(!lockOn('totals')){applyMask(false);return} requirePin(()=>applyMask(false));}else applyMask(true)};
 if(lockOn('totals'))applyMask(true);else applyMask(false);
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
 
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;var b=$('installBtn');if(b)b.style.display=''});
