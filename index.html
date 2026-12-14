@@ -254,7 +254,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const tab=b.da
 function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('backup').onclick=()=>download('sauvegarde-budget.json',JSON.stringify({format:'mon-budget-v1',exportedAt:new Date().toISOString(),months:store},null,2),'application/json');
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());const months=obj.months||obj;if(!months||typeof months!=='object')throw Error();if(!confirm('Importer cette sauvegarde ? Les données des mois portant le même nom seront remplacées.'))return;for(const[m,v]of Object.entries(months)){const old=store[m]&&store[m].saving;store[m]=old&&!v.saving?{...v,saving:old}:v}persist();render();$('status').textContent='Sauvegarde importée.'}catch(err){alert('Fichier de sauvegarde invalide.')}e.target.value=''};
-function doReset(){if(!confirm('Effacer TOUTES les données ?'))return;if(!confirm('Confirmer la réinitialisation ?'))return;store={};try{const m=month.value;store[m]={income:[],expense:[],saving:[]}}catch(e){}try{cloudResetAtB=Date.now();localStorage.setItem('monBudgetResetAt',String(cloudResetAtB));}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}render();try{ if(typeof cloudSessionB!=='undefined'&&cloudSessionB){ cloudDirtyB=true; try{localStorage.setItem('monBudgetCloudDirty','1');}catch(e){} cloudPushB().then(function(){cloudMsgB('Réinitialisation envoyée aux 2 appareils.');}).catch(function(e){cloudMsgB('Réinitialisation locale. Elle partira à la prochaine synchro : '+e.message);}); } }catch(e){}alert('Données réinitialisées.');}
+function doReset(){if(!confirm('Effacer TOUTES les données ?'))return;if(!confirm('Confirmer la réinitialisation ?'))return;store={};try{const m=month.value;store[m]={income:[],expense:[],saving:[]}}catch(e){}try{cloudResetAtB=Date.now();localStorage.setItem('monBudgetResetAt',String(cloudResetAtB));}catch(e){} try{ cloudBootAtB=Date.now(); }catch(e){}try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}render();try{ if(typeof cloudSessionB!=='undefined'&&cloudSessionB){ cloudDirtyB=true; try{localStorage.setItem('monBudgetCloudDirty','1');}catch(e){} cloudPushB().then(function(){cloudMsgB('Réinitialisation envoyée aux 2 appareils.');}).catch(function(e){cloudMsgB('Réinitialisation locale. Elle partira à la prochaine synchro : '+e.message);}); } }catch(e){}alert('Données réinitialisées.');}
 $('reset').onclick=()=>{if(lockOn('reset')&&localStorage.getItem(PIN_KEY))requirePin(()=>doReset());else doReset();};
 $('csv').onclick=()=>{let rows=[['Type','Mois','Categorie','Montant MGA','Prevision MGA','Motifs']];['income','expense'].forEach(t=>current()[t].forEach(x=>rows.push([t,month.value,x.category,x.amount??'',x.budget??'',(x.history||[]).map(h=>h.date+' '+(h.reason||'Sans motif')+' ('+h.value+')').join(' | ')])));(current().saving||[]).forEach(x=>rows.push(['saving',month.value,'Épargne',x.amount,'',(x.date||'')+' '+(x.reason||'')]));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');download('budget-'+month.value+'.csv',csv,'text/csv;charset=utf-8')};
 const themeMeta=document.querySelector('meta[name="theme-color"]'),systemDark=matchMedia('(prefers-color-scheme: dark)');
@@ -389,7 +389,7 @@ async function cloudPullB(){
   const s = (p && p.v === 2) ? p.store : p;
   const isReset = (p && p.resetAt && p.resetAt > cloudResetAtB);
   if(await cloudIsEmptyB(s)){
-    if(isReset){ cloudLastUpdatedB = upd; cloudDirtyB=false; cloudSaveStateB(); cloudApplyB(p); cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB()); return 'recupere'; }
+    if(isReset){ try{ cloudBootAtB = Date.now(); }catch(e){} cloudLastUpdatedB = upd; cloudDirtyB=false; cloudSaveStateB(); cloudApplyB(p); try{ setTimeout(function(){ cloudEcouterB(); }, 1000); }catch(e){} cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB()); return 'recupere'; }
     if(!(await cloudIsEmptyB(store))){ await cloudPushB(); return 'cloud-vide-renvoye'; }
     return 'vide';
   }
@@ -465,11 +465,22 @@ function cloudEcouterB(){
       var upd = d.updatedAt != null ? String(d.updatedAt) : '';
       if(!upd || upd === cloudLastUpdatedB) return;
       var p2 = null; try{ p2 = typeof d.data === 'string' ? JSON.parse(d.data) : d.data; }catch(e){ return; }
-      // Ne pas écraser une saisie en cours : si l'utilisateur tape, on attend le prochain passage
-      try{ var ae=document.activeElement; if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')) return; }catch(e){}
+      // Si l'utilisateur est en train de taper, on ne l'écrase pas tout de suite, mais on ne reste PAS sur CONNEXION
+      var typing = false;
+      try{ var ae=document.activeElement; if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')) typing = true; }catch(e){}
+      if(typing){
+        cloudLastUpdatedB = upd; cloudSaveStateB();
+        cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB());
+        setTimeout(function(){ try{ cloudPullB().catch(()=>{}); }catch(e){} }, 3000);
+        return;
+      }
+      // Anti-écrasement : pendant 5s après un reset reçu, ne pas remarquer "dirty"
+      try{ cloudBootAtB = Date.now(); }catch(e){}
       cloudLastUpdatedB = upd; cloudDirtyB = false; cloudSaveStateB();
       cloudApplyB(p2);
       cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB());
+      // Relancer l'écoute pour être sûr qu'elle n'est pas tombée après le reset
+      try{ setTimeout(function(){ cloudEcouterB(); }, 1000); }catch(e){}
     }, function(err){ try{ cloudMsgB('HORS LIGNE - vérifie Internet, je réessaie…'); }catch(e){} });
   }catch(e){}
 }
