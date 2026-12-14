@@ -99,7 +99,7 @@ const $=id=>document.getElementById(id), month=$('month');
 const now=new Date();month.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
 const current=()=>store[month.value]||(store[month.value]={income:[],expense:[]});
 const money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(n)+' Ar';
-function persist(){localStorage.setItem(KEY,JSON.stringify(store)); try{ if(typeof cloudApplyingB!=='undefined'&&cloudApplyingB){ $('status').textContent='Reçu du cloud · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); return; } if(typeof cloudSessionB!=='undefined'&&cloudSessionB){ cloudDirtyB=true; try{localStorage.setItem('monBudgetCloudDirty','1');}catch(e){} if(cloudPushTimerB) clearTimeout(cloudPushTimerB); cloudPushTimerB=setTimeout(function(){ cloudPushAutoB(); }, 3000); } }catch(e){} $('status').textContent='Enregistré · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+var cloudBootAtB=Date.now(); function persist(){localStorage.setItem(KEY,JSON.stringify(store)); if(Date.now()-cloudBootAtB<5000){ try{ $('status').textContent='Enregistré · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}catch(e){} return; } try{ if(typeof cloudApplyingB!=='undefined'&&cloudApplyingB){ $('status').textContent='Reçu du cloud · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); return; } if(typeof cloudSessionB!=='undefined'&&cloudSessionB){ cloudDirtyB=true; try{localStorage.setItem('monBudgetCloudDirty','1');}catch(e){} if(cloudPushTimerB) clearTimeout(cloudPushTimerB); cloudPushTimerB=setTimeout(function(){ cloudPushAutoB(); }, 3000); } }catch(e){} $('status').textContent='Enregistré · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
 function add(type){let cat=(type==='income'?incomeCats:expenseCats)[0];if(type==='income'){const used=new Set(current().income.map(x=>x.category));const free=incomeCats.find(c=>!used.has(c));cat=free||'';}else{const used=new Set(current().expense.map(x=>x.category));const free=expenseCats.find(c=>!used.has(c));cat=free||'';}const item={category:cat,amount:''};if(type==='income'){item.sources=[{source:'',amount:''}];}current()[type].push(item);if(type==='expense')openLines.add(item);if(type==='income')unlockedIncome.add(item);render();}
 function normSrc(v){return String(v||'').trim().toLowerCase()}
 function normalizeIncome(item){if(!Array.isArray(item.sources)){const a=Number(item.amount)||0;item.sources=[{source:'',amount:item.amount===''?'':a}];}if(!item.sources.length)item.sources=[{source:'',amount:''}];syncIncomeAmount(item);return item;}
@@ -377,18 +377,18 @@ async function cloudPullB(){
   const s = (p && p.v === 2) ? p.store : p;
   const isReset = (p && p.resetAt && p.resetAt > cloudResetAtB);
   if(await cloudIsEmptyB(s)){
-    if(isReset){ cloudLastUpdatedB = upd; cloudSaveStateB(); cloudApplyB(p); cloudMsgB('Réinitialisation reçue du cloud — Compte : ' + cloudWhoB()); return 'recupere'; }
+    if(isReset){ cloudLastUpdatedB = upd; cloudDirtyB=false; cloudSaveStateB(); cloudApplyB(p); cloudMsgB('Réinitialisation reçue du cloud — Compte : ' + cloudWhoB()); return 'recupere'; }
     if(!(await cloudIsEmptyB(store))){ await cloudPushB(); return 'cloud-vide-renvoye'; }
     return 'vide';
   }
   if(JSON.stringify(p) === JSON.stringify(cloudCollectB())){ cloudLastUpdatedB = upd; cloudSaveStateB(); return 'a-jour'; }
-  cloudLastUpdatedB = upd; cloudSaveStateB(); cloudApplyB(p);
+  cloudLastUpdatedB = upd; cloudDirtyB=false; cloudSaveStateB(); cloudApplyB(p);
   cloudMsgB('Récupéré du cloud • ' + new Date(Number(upd) || Date.now()).toLocaleString('fr-FR') + ' — Compte : ' + cloudWhoB());
   return 'recupere';
 }
 async function cloudPushAutoB(){ if(!cloudSessionB || !cloudDirtyB || cloudSyncingB) return; if(cloudIsEditingB()){ setTimeout(function(){ cloudPushAutoB(); }, 3000); return; } try{ cloudSyncingB = true; await cloudPushB(); }catch(e){}finally{ cloudSyncingB = false; } }
-async function cloudPullAutoB(){ if(!cloudSessionB || cloudSyncingB || cloudDirtyB) return; if(cloudIsEditingB()) return; if(Date.now() - cloudLastInteractB < 10000) return; try{ const r = await cloudPullB(); if(r === 'recupere'){ const st = document.getElementById('cloudStatus'); if(st) st.textContent = 'Synchronisé à l instant • ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB(); } }catch(e){} }
-function startInstantSyncB(){ if(cloudTimerB) clearInterval(cloudTimerB); cloudTimerB = setInterval(function(){ if(!cloudSessionB) return; if(cloudDirtyB) cloudPushAutoB(); else cloudPullAutoB(); }, 4000); if(cloudDirtyB){ setTimeout(function(){ cloudPushAutoB(); }, 2000); } }
+async function cloudPullAutoB(){ if(!cloudSessionB || cloudSyncingB) return; if(cloudIsEditingB()) return; if(Date.now() - cloudLastInteractB < 10000) return; try{ const r = await cloudPullB(); if(r === 'recupere'){ const st = document.getElementById('cloudStatus'); if(st) st.textContent = 'Synchronisé à l instant • ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB(); } }catch(e){} }
+function startInstantSyncB(){ if(cloudTimerB) clearInterval(cloudTimerB); cloudTimerB = setInterval(function(){ if(!cloudSessionB) return; cloudPullAutoB(); setTimeout(function(){ if(cloudDirtyB) cloudPushAutoB(); }, 800); }, 4000); if(cloudDirtyB){ setTimeout(function(){ cloudPushAutoB(); }, 2000); } }
 async function cloudSyncB(){
   if(cloudSyncingB){ cloudMsgB('Déjà en cours… attends 5 secondes, puis reclique.'); return; }
   cloudSyncingB = true;
