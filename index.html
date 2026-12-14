@@ -377,7 +377,7 @@ async function cloudPullB(){
   const s = (p && p.v === 2) ? p.store : p;
   const isReset = (p && p.resetAt && p.resetAt > cloudResetAtB);
   if(await cloudIsEmptyB(s)){
-    if(isReset){ cloudLastUpdatedB = upd; cloudDirtyB=false; cloudSaveStateB(); cloudApplyB(p); cloudMsgB('Réinitialisation reçue du cloud — Compte : ' + cloudWhoB()); return 'recupere'; }
+    if(isReset){ cloudLastUpdatedB = upd; cloudDirtyB=false; cloudSaveStateB(); cloudApplyB(p); cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB()); return 'recupere'; }
     if(!(await cloudIsEmptyB(store))){ await cloudPushB(); return 'cloud-vide-renvoye'; }
     return 'vide';
   }
@@ -451,4 +451,21 @@ try{ const btn=document.getElementById('cloudLogoutBtn'); if(btn) btn.onclick=fu
 window.addEventListener('online', function(){ if(cloudSessionB && cloudDirtyB){ cloudMsgB('Réseau revenu — j envoie tes changements…'); cloudPushAutoB(); } });
 </script>
 <script>(function(){function maj(){var el=document.getElementById('localDateTime');if(!el)return;var d=new Date();var date=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});var heure=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});el.textContent=date.charAt(0).toUpperCase()+date.slice(1)+' • '+heure;}maj();setInterval(maj,1000);})();</script>
-<script>document.addEventListener('DOMContentLoaded',()=>{var b=document.getElementById('syncBadge'); if(b) b.onclick=()=>{try{cloudSyncB()}catch(e){}};});</script></body></html>
+<script>document.addEventListener('DOMContentLoaded',()=>{var b=document.getElementById('syncBadge'); if(b) b.onclick=()=>{try{cloudSyncB()}catch(e){}};});</script>
+<script>
+(function(){
+  var stuckSince = Date.now();
+  setInterval(function(){
+    var b = document.getElementById('syncBadge');
+    if(!b) return;
+    if(b.textContent.indexOf('CONNEXION') !== -1){
+      if(Date.now() - stuckSince > 15000){
+        stuckSince = Date.now();
+        try{ if(typeof cloudFBInitB==='function') cloudFBInitB(); }catch(e){}
+        try{ if(typeof cloudPullB==='function') cloudPullB().then(function(r){ if(r==='a-jour'||r==='recupere'){ try{cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB());}catch(e){} } }); }catch(e){}
+      }
+    } else { stuckSince = Date.now(); }
+  }, 5000);
+})();
+</script>
+</body></html>
