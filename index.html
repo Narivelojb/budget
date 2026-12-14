@@ -451,11 +451,34 @@ async function cloudConnectB(isSignup){
     cloudMsgB('ERREUR connexion : ' + msg);
   }
 }
+
+// ===== ÉCOUTE TEMPS RÉEL : pas besoin d'actualiser =====
+var cloudUnsubB = null;
+function cloudEcouterB(){
+  try{
+    if(!cloudFBDb) return;
+    if(cloudUnsubB) cloudUnsubB();
+    var ref = cloudDocB(); if(!ref) return;
+    cloudUnsubB = ref.onSnapshot(function(snap){
+      if(!snap || !snap.exists) return;
+      var d = snap.data() || {};
+      var upd = d.updatedAt != null ? String(d.updatedAt) : '';
+      if(!upd || upd === cloudLastUpdatedB) return;
+      var p2 = null; try{ p2 = typeof d.data === 'string' ? JSON.parse(d.data) : d.data; }catch(e){ return; }
+      // Ne pas écraser une saisie en cours : si l'utilisateur tape, on attend le prochain passage
+      try{ var ae=document.activeElement; if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')) return; }catch(e){}
+      cloudLastUpdatedB = upd; cloudDirtyB = false; cloudSaveStateB();
+      cloudApplyB(p2);
+      cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB());
+    }, function(err){ try{ cloudMsgB('HORS LIGNE - vérifie Internet, je réessaie…'); }catch(e){} });
+  }catch(e){}
+}
+
 function cloudShowConnectedB(){
   const s = document.getElementById('cloudSetup'); if(s) s.classList.add('hidden');
   const cc = document.getElementById('cloudConnected'); if(cc) cc.classList.remove('hidden');
   cloudMsgB(cloudDirtyB ? 'Connecté : ' + cloudWhoB() + ' — Tu as des changements hors ligne à envoyer, ils partiront dès que le réseau revient.' : 'Connecté : ' + cloudWhoB() + ' — Synchro instantanée activée.');
-  startInstantSyncB();
+  startInstantSyncB(); cloudEcouterB();
 }
 try{ if(cloudFBInitB()){ cloudSessionB={user:{id:'shared',email:'partagé'},uid:'shared'}; cloudShowConnectedB(); cloudPullB().catch(()=>{}); } }catch(e){} try{ const fb=document.getElementById('cloudConnectForceBtn'); if(fb) fb.addEventListener('click', function(){ cloudMsgB('Connexion de secours cliquée…'); cloudConnectB(false); }); }catch(e){}
 try{ const cb=document.getElementById('cloudConnectBtn'); if(cb) cb.addEventListener('click', function(){ cloudConnectB(false); }); }catch(e){}
@@ -488,7 +511,7 @@ setTimeout(function(){
     if(b && b.textContent.indexOf('CONNEXION')!==-1 && typeof firebase!=='undefined'){
       if(typeof cloudFBInitB==='function' && cloudFBInitB()){
         cloudSessionB={user:{id:'shared',email:'partagé'},uid:'shared'};
-        if(typeof cloudShowConnectedB==='function') cloudShowConnectedB();
+        if(typeof cloudShowConnectedB==='function') cloudShowConnectedB(); if(typeof cloudEcouterB==='function') cloudEcouterB();
         if(typeof cloudPullB==='function') cloudPullB().catch(()=>{});
       }
     }
