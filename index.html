@@ -14,7 +14,11 @@
 (()=>{let t=null;try{t=localStorage.getItem('monBudgetTheme')}catch(e){}
 if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 document.documentElement.dataset.theme=t;
-try{if(localStorage.getItem('monBudgetPin'))document.documentElement.classList.add('locked')}catch(e){}})();
+try{
+  var _pin=localStorage.getItem('monBudgetPin');
+  var _locks={}; try{_locks=JSON.parse(localStorage.getItem('monBudgetLocks')||'{}')}catch(e){}
+  if(_pin && _locks.app!==false) document.documentElement.classList.add('locked');
+}catch(e){}})();
 </script>
 <style>
 :root{font-family:system-ui,Arial,sans-serif;color-scheme:light;--text:#18352d;--bg:#f3f7f5;--surface:#fff;--green:#176b55;--line:#dce7e1;--muted:#64756e;--btn-text:#24463b;--del-bg:#f5e9e7;--del-text:#9c3b30;--track:#edf2ef;--bar:#42a27e;--notice:#eaf4ef;--negative:#b13f35;--positive:#176b55;--over-bg:#fbe9e7;color:var(--text);background:var(--bg)}
@@ -70,7 +74,7 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <button id="pinForgot" type="button" class="link">Code oublié ?</button>
 </form></div>
 <main class="wrap">
-<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 33</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><span id="syncBadge" title="Cliquer pour synchroniser">● CONNEXION…</span><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇️ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><div class="month-col"><input id="month" type="month" aria-label="Mois du budget"><div id="localDateTime" aria-live="off"></div></div></div></header>
+<header><div><h1>Mon budget mensuel</h1><small style='color:#22c55e;font-weight:700'>Version 34 - Fix ecran noir verrouillage</small><small>Gère tes revenus et tes dépenses en ariary (MGA)</small></div><div class="header-tools"><span id="syncBadge" title="Cliquer pour synchroniser">● CONNEXION…</span><button id="themeToggle" class="secondary" type="button"></button><button id="installBtn" class="secondary" type="button" style="display:none">⬇ Installer l’appli</button><button id="lockButton" class="secondary" type="button">🔒 Verrouiller</button><div class="month-col"><input id="month" type="month" aria-label="Mois du budget"><div id="localDateTime" aria-live="off"></div></div></div></header>
 <div class="amount-tools"><button id="toggleAmounts" class="secondary" type="button"></button></div>
 <div class="cards">
 <div class="card"><div class="label">Revenus</div><div class="value" id="incomeTotal">0 Ar</div></div>
@@ -79,13 +83,13 @@ footer{text-align:center;color:#FF7A00;font-size:20px;font-weight:700;padding:28
 <div class="card"><div class="label">Reste transférable</div><div class="value" id="balance">0 Ar</div></div>
 </div>
 <div id="overAlert" class="hidden" role="alert"></div>
-<div class="tabs"><button class="active" data-tab="income">＋ Revenus</button><button data-tab="expense">− Dépenses</button><button data-tab="saving">Épargne</button><button data-tab="summary">Bilan</button><button data-tab="settings" aria-label="Paramètres">⚙️<span> Paramètres</span></button></div>
+<div class="tabs"><button class="active" data-tab="income">＋ Revenus</button><button data-tab="expense">− Dépenses</button><button data-tab="saving">Épargne</button><button data-tab="summary">Bilan</button><button data-tab="settings" aria-label="Paramètres">⚙<span> Paramètres</span></button></div>
 <section id="income"><h2>Mes revenus</h2><div id="incomeRows"></div><button id="addIncome" class="secondary">＋ Ajouter un revenu</button></section>
 <section id="expense" class="hidden"><h2>Mes dépenses</h2><div id="expenseRows"></div><button id="addExpense" class="secondary">＋ Ajouter une dépense</button></section>
 <section id="saving" class="hidden"><h2>Mon épargne</h2><div id="legacy" class="notice hidden"><span id="legacyText"></span><div class="actions"><button id="legacyMove" type="button">Transférer vers l’onglet Épargne</button></div></div><form id="savingForm" class="daily" novalidate><input id="savingReason" class="reason" type="text" maxlength="80" placeholder="Motif (facultatif)" aria-label="Motif de l’épargne"><input id="savingAmount" type="number" min="1" step="1" placeholder="Montant (Ar)" aria-label="Montant à épargner en ariary"><button>＋ Épargner</button></form><p id="savingDone" class="muted" role="status"></p><button id="savingToggle" class="secondary" type="button"></button><div id="savingPrivate" class="hidden" style="margin-top:16px"><div class="cards two"><div class="card"><div class="label">Épargne du mois</div><div class="value" id="savingMonth">0 Ar</div></div><div class="card"><div class="label">Épargne cumulée</div><div class="value" id="savingTotal">0 Ar</div></div></div><h2 style="margin-top:20px">Versements du mois</h2><div id="savingRows" class="muted"></div><h2 style="margin-top:20px">Cumul mois par mois</h2><div id="savingHistory" class="muted"></div></div></section>
 <section id="summary" class="hidden"><h2>Bilan du mois</h2><table><tbody><tr><td>Total des revenus</td><td id="sumIncome">0 Ar</td></tr><tr><td>Total des prévisions</td><td id="sumBudget">0 Ar</td></tr><tr><td>Total des dépenses</td><td id="sumExpense">0 Ar</td></tr><tr><td>Épargne du mois</td><td id="sumSaving">0 Ar</td></tr><tr><td>Épargne cumulée</td><td id="sumSavingTotal">0 Ar</td></tr><tr><td>Reste transférable</td><td id="sumBalance">0 Ar</td></tr></tbody></table><h2 style="margin-top:20px">Dépenses par catégorie</h2><div id="categories" class="muted">Aucune dépense saisie.</div></section>
 <section id="settings" class="hidden"><h2>Sauvegarde et exportation</h2><p class="muted">Les modifications sont enregistrées automatiquement dans ce navigateur, sur cet appareil. Pas de synchro : chaque appareil garde ses propres chiffres pour le moment.</p><div class="actions"><button id="backup">Télécharger une sauvegarde</button><label class="btn secondary" for="restore">Importer une sauvegarde</label><input id="restore" type="file" accept=".json,application/json" class="hidden"><button id="csv" class="secondary">Exporter le mois en CSV</button></div><div class="notice" id="status" role="status">Sauvegarde locale activée.</div>
-<hr><h2>Verrouillages</h2><p class="muted">La liste est cachee et verrouillee. Clique pour louvrir avec ton code PIN.</p><button id="locksBtn" class="secondary" type="button">Voir les verrouillages</button><div id="locksPanel" class="hidden" style="margin-top:12px"><p class="muted">Active ou desactive chaque verrouillage.</p><div id="lockToggles"></div><p id="lockTogglesMsg" class="muted" role="status"></p><button id="locksHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher les verrouillages</button></div><hr><h2>Changement de mot de passe / code PIN</h2><p class="muted">Le contenu est cache et verrouille.</p><button id="changePinBtnShow" class="secondary" type="button">Voir le changement de code</button><div id="changePinPanel" class="hidden" style="margin-top:12px"><p class="muted" id="pinStatus"></p><form id="changePinForm" novalidate style="display:grid;gap:10px;max-width:340px;margin-top:10px"><input id="oldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ancien code PIN"><input id="newPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nouveau code (4 a 8 chiffres)"><input id="newPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Confirmer le nouveau code"><p id="changePinMsg" class="muted" role="status"></p><div class="actions" style="margin-top:0"><button id="changePinBtn" type="submit">Changer le code</button><button id="removePinBtn" type="button" class="secondary">Supprimer le code</button></div></form><button id="changePinHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher le changement de code</button></div><hr><h2>Réinitialisation</h2><p class="muted">Demande le code PIN seulement si son verrouillage est active ci-dessus.</p><p class="muted">Efface les données de tous les mois sur cet appareil.</p><button id="reset" type="button">♻️ Réinitialiser les données</button></section>
+<hr><h2>Verrouillages</h2><p class="muted">La liste est cachee et verrouillee. Clique pour louvrir avec ton code PIN.</p><button id="locksBtn" class="secondary" type="button">Voir les verrouillages</button><div id="locksPanel" class="hidden" style="margin-top:12px"><p class="muted">Active ou desactive chaque verrouillage.</p><div id="lockToggles"></div><p id="lockTogglesMsg" class="muted" role="status"></p><button id="locksHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher les verrouillages</button></div><hr><h2>Changement de mot de passe / code PIN</h2><p class="muted">Le contenu est cache et verrouille.</p><button id="changePinBtnShow" class="secondary" type="button">Voir le changement de code</button><div id="changePinPanel" class="hidden" style="margin-top:12px"><p class="muted" id="pinStatus"></p><form id="changePinForm" novalidate style="display:grid;gap:10px;max-width:340px;margin-top:10px"><input id="oldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ancien code PIN"><input id="newPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Nouveau code (4 a 8 chiffres)"><input id="newPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Confirmer le nouveau code"><p id="changePinMsg" class="muted" role="status"></p><div class="actions" style="margin-top:0"><button id="changePinBtn" type="submit">Changer le code</button><button id="removePinBtn" type="button" class="secondary">Supprimer le code</button></div></form><button id="changePinHideBtn" class="secondary" type="button" style="margin-top:14px">Cacher le changement de code</button></div><hr><h2>Réinitialisation</h2><p class="muted">Demande le code PIN seulement si son verrouillage est active ci-dessus.</p><p class="muted">Efface les données de tous les mois sur cet appareil.</p><button id="reset" type="button">♻ Réinitialiser les données</button></section>
 <footer>Mon budget by Narivelo 2026</footer>
 </main>
 <script>
@@ -181,7 +185,7 @@ function renderRows(type){
   const state=document.createElement('div');state.className='state';
   const budget=amount.cloneNode();budget.placeholder='0';budget.value=item.budget??'';budget.setAttribute('aria-label','Prévision en ariary');amount.placeholder='0';
   const field=(text,input)=>{const l=document.createElement('label');l.append(text,input);return l};
-  const refresh=()=>{const p=Number(item.budget)||0,d=Number(item.amount)||0,over=p>0&&d>p;box.classList.toggle('over',over);state.textContent=!p?'':over?'⚠️ Dépassement de '+money(d-p):d<p?'✅ Reste : '+money(p-d):'✔️ Prévision atteinte, reste : '+money(0)};
+  const refresh=()=>{const p=Number(item.budget)||0,d=Number(item.amount)||0,over=p>0&&d>p;box.classList.toggle('over',over);state.textContent=!p?'':over?'⚠ Dépassement de '+money(d-p):d<p?'✅ Reste : '+money(p-d):'✔ Prévision atteinte, reste : '+money(0)};
   budget.addEventListener('change',()=>{resolveCalcInput(budget);});
   budget.oninput=()=>{item.budget=budget.value===''?'':Math.max(0,Number(budget.value)||0);persist();refresh();updateTotals()};
   amount.oninput=()=>{item.amount=amount.value===''?'':Math.max(0,Number(amount.value)||0);persist();refresh();updateTotals()};
@@ -197,7 +201,7 @@ function renderRows(type){
   const title=document.createElement('button');title.type='button';title.className='title';
   const content=document.createElement('div');content.className='content';
   const toggle=open=>{open?openLines.add(item):openLines.delete(item);content.classList.toggle('hidden',!open);title.setAttribute('aria-expanded',open)};
-  const label=()=>{title.textContent=(box.classList.contains('over')?'⚠️ ':'')+item.category};
+  const label=()=>{title.textContent=(box.classList.contains('over')?'⚠ ':'')+item.category};
   title.onclick=()=>toggle(!openLines.has(item));
   sel.addEventListener('change',label);sel.addEventListener('change',()=>{try{if(item.category)mergeExpenseIntoExisting(item)}catch(e){}});[budget,amount].forEach(x=>x.addEventListener('input',label));
   content.append(sel,row,daily,state);box.append(title,content);openLines.add(item);toggle(true);
@@ -239,7 +243,7 @@ function updateTotals(){const {inc,exp}=totals(),saved=sumOf(current().saving),t
 function removeEntry(item,h){if(!confirm('Supprimer la dépense « '+(h.reason||'Sans motif')+' » de '+money(h.value)+' ?'))return;item.history.splice(item.history.indexOf(h),1);item.amount=Math.max(0,(Number(item.amount)||0)-h.value);render()}
 function renderAlert(){const list=current().expense;$('sumBudget').textContent=money(list.reduce((s,x)=>s+(Number(x.budget)||0),0));
  const over=list.filter(x=>Number(x.budget)>0&&Number(x.amount)>Number(x.budget)),box=$('overAlert');box.classList.toggle('hidden',!over.length);
- box.textContent=over.length?'⚠️ Prévision dépassée : '+over.map(x=>x.category+' (+'+money(x.amount-x.budget)+')').join(', '):''}
+ box.textContent=over.length?'⚠ Prévision dépassée : '+over.map(x=>x.category+' (+'+money(x.amount-x.budget)+')').join(', '):''}
 function renderCategories(){let sums={};current().expense.forEach(x=>{if(Number(x.amount)>0)sums[x.category]=(sums[x.category]||0)+Number(x.amount)});$('categories').innerHTML=Object.keys(sums).length?Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span>${escapeHtml(k)}</span><b>${money(v)}</b></div>`).join(''):'Aucune dépense saisie.'}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderSummary(){updateTotals()}
@@ -259,7 +263,7 @@ $('reset').onclick=()=>{if(lockOn('reset')&&localStorage.getItem(PIN_KEY))requir
 $('csv').onclick=()=>{let rows=[['Type','Mois','Categorie','Montant MGA','Prevision MGA','Motifs']];['income','expense'].forEach(t=>current()[t].forEach(x=>rows.push([t,month.value,x.category,x.amount??'',x.budget??'',(x.history||[]).map(h=>h.date+' '+(h.reason||'Sans motif')+' ('+h.value+')').join(' | ')])));(current().saving||[]).forEach(x=>rows.push(['saving',month.value,'Épargne',x.amount,'',(x.date||'')+' '+(x.reason||'')]));const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');download('budget-'+month.value+'.csv',csv,'text/csv;charset=utf-8')};
 const themeMeta=document.querySelector('meta[name="theme-color"]'),systemDark=matchMedia('(prefers-color-scheme: dark)');
 function savedTheme(){try{return localStorage.getItem('monBudgetTheme')}catch(e){return null}}
-function applyTheme(t){document.documentElement.dataset.theme=t;const dark=t==='dark';$('themeToggle').textContent=dark?'☀️ Clair':'🌙 Sombre';$('themeToggle').setAttribute('aria-label',dark?'Activer le mode clair':'Activer le mode sombre');themeMeta.content=dark?'#0f1714':'#176b55'}
+function applyTheme(t){document.documentElement.dataset.theme=t;const dark=t==='dark';$('themeToggle').textContent=dark?'☀ Clair':'🌙 Sombre';$('themeToggle').setAttribute('aria-label',dark?'Activer le mode clair':'Activer le mode sombre');themeMeta.content=dark?'#0f1714':'#176b55'}
 $('themeToggle').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('monBudgetTheme',t)}catch(e){}applyTheme(t)};
 systemDark.addEventListener('change',e=>{if(!savedTheme())applyTheme(e.matches?'dark':'light')});
 applyTheme(document.documentElement.dataset.theme);
@@ -272,7 +276,9 @@ $('pinOk').textContent=create?'Enregistrer et verrouiller':'Déverrouiller';$('p
 if(then){$('lockTitle').textContent=create?'Créer un code PIN':'🔒 Code requis';if(create)$('pinOk').textContent='Enregistrer et continuer'}$('pin').focus()}
 function done(){const then=pending;pending=null;unlock();if(then)then()}
 function unlock(){$('lockScreen').classList.add('hidden');document.documentElement.classList.remove('locked')}
-$('lockButton').onclick=()=>{hidePrivatePanels();unlockedIncome.clear?.(); if(!window.crypto||!crypto.subtle){alert('Verrouillage indisponible : ouvre l’application en HTTPS.');return}applyMask(true);showSaving(false);if(!$('summary').classList.contains('hidden'))openTab('income');showLock(!localStorage.getItem(PIN_KEY))};
+$('lockButton').onclick=()=>{
+  if(!lockOn('app')){alert('Active d’abord "Verrouillage à l’ouverture" dans Paramètres > Verrouillages, sinon l’écran devient noir au rafraîchissement.');return;}
+  hidePrivatePanels();unlockedIncome.clear?.(); if(!window.crypto||!crypto.subtle){alert('Verrouillage indisponible : ouvre l’application en HTTPS.');return}applyMask(true);showSaving(false);if(!$('summary').classList.contains('hidden'))openTab('income');showLock(!localStorage.getItem(PIN_KEY))};
 function requirePin(then){if(!window.crypto||!crypto.subtle){alert('Code indisponible : ouvre l’application en HTTPS.');return}showLock(!localStorage.getItem(PIN_KEY),then)}
 $('lockForm').onsubmit=async e=>{e.preventDefault();const pin=$('pin').value,err=$('pinError');$('pinOk').disabled=true;
 try{if(creating){if(!/^\d{4,8}$/.test(pin))err.textContent='Le code doit contenir 4 à 8 chiffres.';else if(pin!==$('pin2').value)err.textContent='Les deux codes sont différents.';else{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(PIN_KEY,JSON.stringify({salt,hash:await hashPin(pin,salt)}));if(pending)done();else showLock(false)}}
@@ -289,11 +295,11 @@ const _cpf=$('changePinForm'); if(_cpf){_cpf.onsubmit=async e=>{e.preventDefault
 }
 $('pinForgot').onclick=()=>{if(!confirm('Réinitialiser le code effacera TOUTES les données du budget sur cet appareil. Continuer ?'))return;localStorage.removeItem(PIN_KEY);localStorage.removeItem(KEY);location.reload()};
 if(localStorage.getItem(PIN_KEY)&&lockOn('app'))showLock(false);
+else document.documentElement.classList.remove('locked');
 function applyMask(hidden){document.querySelector('.cards').classList.toggle('masked',hidden);$('toggleAmounts').textContent=hidden?'👁 Montrer les montants':'🙈 Cacher les montants'}
 $('toggleAmounts').onclick=()=>{if(document.querySelector('.cards').classList.contains('masked')){ if(!lockOn('totals')){applyMask(false);return} requirePin(()=>applyMask(false));}else applyMask(true)};
 if(lockOn('totals'))applyMask(true);else applyMask(false);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
-
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;var b=$('installBtn');if(b)b.style.display=''});
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;var b=$('installBtn');if(b)b.style.display='none'});
@@ -306,10 +312,6 @@ try{initSettingsMenus()}catch(e){}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// ===== SYNCHRO FIREBASE v1 - Hors ligne : Firebase garde une copie locale tout seul =====
-// Meme interface, memes boutons, memes donnees locales.
-// Chemin garde comme l'ancien Firebase : budgets / <uid> / carnet / budget-principal
-// Regles Firestore : allow read, write: if request.auth != null;
 const FIREBASE_CONFIG_B = {
   apiKey: "AIzaSyCm_t1NoJ5B_HMZE611XD_tVasqHSBPMXA",
   authDomain: "stock-8e896.firebaseapp.com",
@@ -412,47 +414,6 @@ async function cloudSyncB(){
     else { const r = await cloudPullB(); if(r === 'vide'){ if(!(await cloudIsEmptyB(store))){ await cloudPushB(); cloudMsgB('Chiffres locaux envoyés au cloud — Compte : ' + cloudWhoB()); } else cloudMsgB('Cloud vide pour ce compte (' + cloudWhoB() + '). Ajoute quelque chose puis Synchroniser.'); } else if(r === 'a-jour') cloudMsgB('À jour — rien de nouveau. Compte : ' + cloudWhoB()); }
   }catch(e){ cloudMsgB('ERREUR : ' + e.message); }finally{ cloudSyncingB = false; }
 }
-async function cloudTestB(){
-  try{
-    if(!cloudSessionB) throw Error('Connecte-toi d abord.');
-    cloudMsgB('Test en cours…');
-    const ref = cloudDocB(); const snap = await ref.get();
-    const nb = (snap && snap.exists) ? 1 : 0;
-    const d = document.getElementById('cloudDebug');
-    if(d) d.textContent = 'TEST RÉUSSI : compte=' + cloudWhoB() + ' | doc cloud=' + nb + ' | cloud updated_at=' + (nb ? (snap.data().updatedAt || '—') : '—') + ' | mois locaux=' + Object.keys(store || {}).join(', ');
-    cloudMsgB('TEST RÉUSSI — Compte : ' + cloudWhoB() + ' | Doc cloud : ' + nb);
-  }catch(e){ const d = document.getElementById('cloudDebug'); if(d) d.textContent = 'TEST ÉCHOUÉ : ' + e.message; cloudMsgB('TEST ÉCHOUÉ : ' + e.message); }
-}
-async function cloudConnectB(isSignup){
-  try{ cloudMsgB('Bouton cliqué — je me connecte…'); }catch(e){}
-  const em = (document.getElementById('cloudEmail') ? document.getElementById('cloudEmail').value : '').trim();
-  const pw = document.getElementById('cloudPass') ? document.getElementById('cloudPass').value : '';
-  if(!em || !em.includes('@')){ cloudMsgB('ERREUR : mets un email valide.'); return; }
-  if(pw.length < 8){ cloudMsgB('ERREUR : mot de passe 8 caractères min.'); return; }
-  if(!cloudFBInitB()){ cloudMsgB('Firebase pas encore chargé — vérifie Internet une fois.'); return; }
-  cloudMsgB(isSignup ? 'Création du compte…' : 'Connexion en cours…');
-  try{
-    let cred;
-    if(isSignup) cred = await cloudFBAuth.createUserWithEmailAndPassword(em, pw);
-    else cred = await cloudFBAuth.signInWithEmailAndPassword(em, pw);
-    cloudSetSessionFromUserB(cred.user);
-    const s = document.getElementById('cloudSetup'); if(s) s.classList.add('hidden');
-    const cc = document.getElementById('cloudConnected'); if(cc) cc.classList.remove('hidden');
-    cloudMsgB('Connecté : ' + cloudWhoB() + ' — Synchro instantanée activée. Clique Synchroniser maintenant pour la 1ère fois.');
-    startInstantSyncB();
-    if(await cloudIsEmptyB(store)){
-      try{ const r = await cloudPullB(); if(r === 'recupere') cloudMsgB('Récupéré du cloud à la connexion. Compte : ' + cloudWhoB()); }catch(e){}
-    }
-  }catch(e){
-    let msg = e.message || '';
-    if(e.code === 'auth/email-already-in-use') msg = 'Ce compte existe déjà — clique Se connecter au lieu de Créer un compte.';
-    if(e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') msg = 'Email ou mot de passe incorrect.';
-    if(e.code === 'auth/network-request-failed') msg = 'Pas de connexion Internet — tes chiffres locaux restent, réessaie avec Internet.';
-    cloudMsgB('ERREUR connexion : ' + msg);
-  }
-}
-
-// ===== ÉCOUTE TEMPS RÉEL : pas besoin d'actualiser =====
 var cloudUnsubB = null;
 function cloudEcouterB(){
   try{
@@ -465,7 +426,6 @@ function cloudEcouterB(){
       var upd = d.updatedAt != null ? String(d.updatedAt) : '';
       if(!upd || upd === cloudLastUpdatedB) return;
       var p2 = null; try{ p2 = typeof d.data === 'string' ? JSON.parse(d.data) : d.data; }catch(e){ return; }
-      // Si l'utilisateur est en train de taper, on ne l'écrase pas tout de suite, mais on ne reste PAS sur CONNEXION
       var typing = false;
       try{ var ae=document.activeElement; if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')) typing = true; }catch(e){}
       if(typing){
@@ -474,27 +434,21 @@ function cloudEcouterB(){
         setTimeout(function(){ try{ cloudPullB().catch(()=>{}); }catch(e){} }, 3000);
         return;
       }
-      // Anti-écrasement : pendant 5s après un reset reçu, ne pas remarquer "dirty"
       try{ cloudBootAtB = Date.now(); }catch(e){}
       cloudLastUpdatedB = upd; cloudDirtyB = false; cloudSaveStateB();
       cloudApplyB(p2);
       cloudMsgB('Synchronisé à ' + new Date().toLocaleTimeString('fr-FR') + ' — Compte : ' + cloudWhoB());
-      // Relancer l'écoute pour être sûr qu'elle n'est pas tombée après le reset
       try{ setTimeout(function(){ cloudEcouterB(); }, 1000); }catch(e){}
     }, function(err){ try{ cloudMsgB('HORS LIGNE - vérifie Internet, je réessaie…'); }catch(e){} });
   }catch(e){}
 }
-
 function cloudShowConnectedB(){
   const s = document.getElementById('cloudSetup'); if(s) s.classList.add('hidden');
   const cc = document.getElementById('cloudConnected'); if(cc) cc.classList.remove('hidden');
   cloudMsgB(cloudDirtyB ? 'Connecté : ' + cloudWhoB() + ' — Tu as des changements hors ligne à envoyer, ils partiront dès que le réseau revient.' : 'Connecté : ' + cloudWhoB() + ' — Synchro instantanée activée.');
   startInstantSyncB(); cloudEcouterB();
 }
-try{ if(cloudFBInitB()){ cloudSessionB={user:{id:'shared',email:'partagé'},uid:'shared'}; cloudShowConnectedB(); cloudPullB().catch(()=>{}); } }catch(e){} try{ const fb=document.getElementById('cloudConnectForceBtn'); if(fb) fb.addEventListener('click', function(){ cloudMsgB('Connexion de secours cliquée…'); cloudConnectB(false); }); }catch(e){}
-try{ const cb=document.getElementById('cloudConnectBtn'); if(cb) cb.addEventListener('click', function(){ cloudConnectB(false); }); }catch(e){}
-try{ const btn=document.getElementById('cloudLogoutBtn'); if(btn) btn.onclick=function(){ try{ if(cloudFBAuth) cloudFBAuth.signOut(); }catch(e){} cloudSessionB=null; try{localStorage.removeItem(CLOUD_SES_B);}catch(e){} if(cloudTimerB) clearInterval(cloudTimerB); const s=document.getElementById('cloudSetup'); if(s) s.classList.remove('hidden'); const cc=document.getElementById('cloudConnected'); if(cc) cc.classList.add('hidden'); cloudMsgB('Déconnecté. Tes chiffres locaux restent sur cet appareil.'); }; }catch(e){}
-window.addEventListener('online', function(){ if(cloudSessionB && cloudDirtyB){ cloudMsgB('Réseau revenu — j envoie tes changements…'); cloudPushAutoB(); } });
+try{ if(cloudFBInitB()){ cloudSessionB={user:{id:'shared',email:'partagé'},uid:'shared'}; cloudShowConnectedB(); cloudPullB().catch(()=>{}); } }catch(e){}
 </script>
 <script>(function(){function maj(){var el=document.getElementById('localDateTime');if(!el)return;var d=new Date();var date=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});var heure=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});el.textContent=date.charAt(0).toUpperCase()+date.slice(1)+' • '+heure;}maj();setInterval(maj,1000);})();</script>
 <script>document.addEventListener('DOMContentLoaded',()=>{var b=document.getElementById('syncBadge'); if(b) b.onclick=()=>{try{cloudSyncB()}catch(e){}};});</script>
@@ -514,7 +468,6 @@ window.addEventListener('online', function(){ if(cloudSessionB && cloudDirtyB){ 
   }, 5000);
 })();
 </script>
-
 <script>
 setTimeout(function(){
   try{
