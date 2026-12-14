@@ -338,7 +338,19 @@ function cloudApplyB(p){ if(!p) return; try{ if(JSON.stringify(p)===JSON.stringi
 function cloudFBInitB(){
   if(cloudFBApp) return true;
   try{
-    if(typeof firebase === 'undefined') { cloudMsgB('Firebase en cours de chargement… attends 5 secondes, puis reclique Se connecter. Tes chiffres locaux restent.'); setTimeout(function(){ try{ cloudFBInitB(); }catch(e){} }, 3000); return false; }
+    if(typeof firebase === 'undefined') {
+      cloudMsgB('HORS LIGNE - vérifie Internet, je réessaie…');
+      try{
+        if(!document.querySelector('script[data-fb-retry]')){
+          ['firebase-app-compat.js','firebase-firestore-compat.js'].forEach(function(f){
+            var s=document.createElement('script'); s.setAttribute('data-fb-retry','1');
+            s.src='https://www.gstatic.com/firebasejs/10.12.2/'+f; document.head.appendChild(s);
+          });
+        }
+      }catch(e){}
+      setTimeout(function(){ try{ cloudFBInitB(); if(cloudFBDb){ cloudSessionB={user:{id:'shared',email:'partagé'},uid:'shared'}; cloudShowConnectedB(); cloudPullB().catch(()=>{}); } }catch(e){} }, 4000);
+      return false;
+    }
     cloudFBApp = firebase.initializeApp(FIREBASE_CONFIG_B);
     cloudFBAuth = firebase.auth();
     try{ cloudFBAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
@@ -467,5 +479,20 @@ window.addEventListener('online', function(){ if(cloudSessionB && cloudDirtyB){ 
     } else { stuckSince = Date.now(); }
   }, 5000);
 })();
+</script>
+
+<script>
+setTimeout(function(){
+  try{
+    var b=document.getElementById('syncBadge');
+    if(b && b.textContent.indexOf('CONNEXION')!==-1 && typeof firebase!=='undefined'){
+      if(typeof cloudFBInitB==='function' && cloudFBInitB()){
+        cloudSessionB={user:{id:'shared',email:'partagé'},uid:'shared'};
+        if(typeof cloudShowConnectedB==='function') cloudShowConnectedB();
+        if(typeof cloudPullB==='function') cloudPullB().catch(()=>{});
+      }
+    }
+  }catch(e){}
+}, 8000);
 </script>
 </body></html>
